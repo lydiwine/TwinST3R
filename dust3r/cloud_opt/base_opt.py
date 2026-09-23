@@ -301,17 +301,20 @@ class BasePCOptimizer (nn.Module):
             self.im_conf[i].data[:] = new_conf
         return self
 
-    def get_tum_poses(self):
+    def get_tum_poses(self, timestamps=None):
         poses = self.get_im_poses()
-        tt = np.arange(len(poses)).astype(float)
+        if timestamps is not None:
+            tt = np.array(timestamps, dtype=float)
+        else:
+            tt = np.arange(len(poses)).astype(float)  # comportement original préservé
         tum_poses = [c2w_to_tumpose(p) for p in poses]
         tum_poses = np.stack(tum_poses, 0)
         return [tum_poses, tt]
 
-    def save_tum_poses(self, path):
-        traj = self.get_tum_poses()
+    def save_tum_poses(self, path, timestamps=None):
+        traj = self.get_tum_poses(timestamps=timestamps)
         save_trajectory_tum_format(traj, path)
-        return traj[0] # return the poses
+        return traj[0]
     
     def save_focals(self, path):
         # convert focal to txt

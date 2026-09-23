@@ -35,6 +35,3 @@ for dir in dirs:
     gt = np.loadtxt(dir + gt_path)
     gt_110 = gt[30:140]
     np.savetxt(dir + 'groundtruth_110.txt', gt_110)
-
-
-

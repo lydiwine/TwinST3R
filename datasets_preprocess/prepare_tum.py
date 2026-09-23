@@ -3,6 +3,7 @@ import os
 import shutil
 import numpy as np
 
+print("Début du script")
 def read_file_list(filename):
     """
     Reads a trajectory from a text file. 
@@ -58,8 +59,11 @@ def associate(first_list, second_list, offset, max_difference):
     matches.sort()
     return matches
 
+output_base = "/home/lydi/Monst3r/monst3r/data/tum/tum_prepared/"
 dirs = glob.glob("../data/tum/*/")
 dirs = sorted(dirs)
+dirs = [d for d in dirs if not d.rstrip('/').endswith('tum_prepared')] 
+
 # extract frames
 for dir in dirs:
     frames = []
@@ -76,11 +80,14 @@ for dir in dirs:
     for a,b in matches:
         frames.append(dir + first_list[a][0])
         gt.append([b]+second_list[b])
+
+    dataset_name = os.path.basename(os.path.normpath(dir))
+    out_dir = os.path.join(output_base, dataset_name) + "/"
     
     # sample 90 frames at the stride of 3
     frames = frames[::3][:90]
     # cut frames after 90
-    new_dir = dir + 'rgb_90/'
+    new_dir = out_dir + '/rgb_90/'
 
     for frame in frames:
         os.makedirs(new_dir, exist_ok=True)
@@ -88,6 +95,8 @@ for dir in dirs:
         # print(f'cp {frame} {new_dir}')
 
     gt_90 = gt[::3][:90]
-    with open(dir + 'groundtruth_90.txt', 'w') as f:
+    with open(out_dir + 'groundtruth_90.txt', 'w') as f:
         for pose in gt_90:
             f.write(f"{' '.join(map(str, pose))}\n")
+
+print("Fin du script")

@@ -1,6 +1,7 @@
 import os
 import math
 import cv2
+import gc  # [MODIF] Import gc pour libération mémoire explicite entre séquences
 import numpy as np
 import torch
 from dust3r.utils.vo_eval import load_traj, eval_metrics, plot_trajectory, save_trajectory_tum_format, process_directory, calculate_averages
@@ -15,6 +16,19 @@ from dust3r.demo import get_3D_model_from_scene
 import dust3r.eval_metadata
 from dust3r.eval_metadata import dataset_metadata
 
+# [MODIF] Datasets avec caméra à focale fixe connue (Kinect) et timestamps Unix dans les noms de fichiers.
+# Ces datasets nécessitent des traitements spéciaux pour éviter les OOM et les erreurs de synchronisation EVO.
+FIXED_FOCAL_DATASETS = ('bonn', 'tum')
+
+# [MODIF] Utilitaire de logging VRAM pour le débogage des erreurs OOM.
+# Affiche l'état de la mémoire GPU à chaque étape clé du pipeline.
+def log_vram(step: str):
+    allocated = torch.cuda.memory_allocated() / 1024**3
+    reserved  = torch.cuda.memory_reserved()  / 1024**3
+    free      = (torch.cuda.get_device_properties(0).total_memory - torch.cuda.memory_reserved()) / 1024**3
+    print(f'[VRAM] {step:<40} | alloc={allocated:.2f} GiB  reserved={reserved:.2f} GiB  free={free:.2f} GiB')
+
+
 def eval_pose_estimation(args, model, device, save_dir=None):
     metadata = dataset_metadata.get(args.eval_dataset, dataset_metadata['sintel'])
     img_path = metadata['img_path']
@@ -24,6 +38,7 @@ def eval_pose_estimation(args, model, device, save_dir=None):
         args, model, device, save_dir=save_dir, img_path=img_path, mask_path=mask_path
     )
     return ate_mean, rpe_trans_mean, rpe_rot_mean, outfile_list, bug
+
 
 def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask_path=None):
 
@@ -70,6 +85,17 @@ def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask
     error_log_path = f'{save_dir}/_error_log_{rank}.txt'  # Unique log file per process
     bug = False
 
+    # [MODIF] Paramètres conditionnels selon le dataset.
+    # Pour bonn/tum : focale fixe (Kinect), pas de flow loss (éval depth uniquement).
+    # Pour les autres datasets : comportement original préservé.
+    if args.eval_dataset in FIXED_FOCAL_DATASETS:
+        shared_focal     = True   # Focale partagée et gelée → réduit la matrice hessienne
+        flow_loss_weight = 0.0 if args.eval_dataset == 'bonn' else args.flow_loss_weight   # Désactivé : inutile pour l'éval depth, coûteux en VRAM
+    else:
+        # Comportement original du dépôt
+        shared_focal     = args.shared_focal
+        flow_loss_weight = args.flow_loss_weight
+
     for seq in tqdm(seq_list):
         try:
             dir_path = metadata['dir_path_func'](img_path, seq)
@@ -86,11 +112,22 @@ def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask
             filelist.sort()
             filelist = filelist[::args.pose_eval_stride]
             max_winsize = max(1, math.ceil((len(filelist)-1)/2))
+
+            # [MODIF] Réduction du rayon de la sliding window uniquement pour bonn/tum.
+            # Réduit le nombre de paires (560 au lieu de 840) pour tenir dans 24 Go de VRAM.
+            # Pour les autres datasets : pas de cap → comportement original.
+            if args.eval_dataset in FIXED_FOCAL_DATASETS:
+                max_winsize = min(max_winsize, 2)
+
             scene_graph_type = args.scene_graph_type
             if int(scene_graph_type.split('-')[1]) > max_winsize:
                 scene_graph_type = f'{args.scene_graph_type.split("-")[0]}-{max_winsize}'
                 if len(scene_graph_type.split("-")) > 2:
                     scene_graph_type += f'-{args.scene_graph_type.split("-")[2]}'
+
+            # Test de debhug de leval dr_v2
+            print(f'[DEBUG] {seq} | frames={len(filelist)} | max_winsize={max_winsize} | scene_graph={scene_graph_type}')
+
             imgs = load_images(
                 filelist, size=load_img_size, verbose=False,
                 dynamic_mask_root=mask_path_seq, crop=not args.no_crop
@@ -98,25 +135,89 @@ def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask
             if args.eval_dataset == 'davis' and len(imgs) > 95:
                 # use swinstride-4
                 scene_graph_type = scene_graph_type.replace('5', '4')
+
             pairs = make_pairs(
                 imgs, scene_graph=scene_graph_type, prefilter=None, symmetrize=True
-            ) 
+            )
 
-            output = inference(pairs, model, device, batch_size=1, verbose=not silent)
+            # Test debhug de leval dr_v2
+            print(f'[DEBUG] {seq} | nb_pairs={len(pairs)}')
+
+            # [MODIF] Extraction des vrais timestamps Unix depuis les noms de fichiers (bonn/tum).
+            # Les fichiers Bonn/TUM sont nommés avec le timestamp Unix (ex: 1548266531.566620.png).
+            # Pour les autres datasets : timestamps=None → indices entiers dans get_tum_poses (comportement original).
+            if args.eval_dataset in FIXED_FOCAL_DATASETS:
+                timestamps = [float(os.path.splitext(os.path.basename(f))[0]) for f in filelist]
+            else:
+                timestamps = None  # Comportement original : indices entiers générés dans get_tum_poses
+
+            # [MODIF] Encapsulation de l'inférence MonST3R sous torch.no_grad() pour bonn/tum.
+            # Évite d'accumuler les gradients sur les 560 paires → libère ~7 GiB de VRAM.
+            # Pour les autres datasets : comportement original (pas de no_grad explicite ici).
+            if args.eval_dataset in FIXED_FOCAL_DATASETS:
+                with torch.no_grad():
+                    output = inference(pairs, model, device, batch_size=1, verbose=not silent)
+                log_vram('after inference')
+
+                # [MODIF] Purge agressive de la VRAM entre l'inférence et l'aligneur global.
+                # Libère les tenseurs résiduels de MonST3R avant que RAFT/global_aligner démarre.
+                torch.cuda.empty_cache()
+                gc.collect()
+                log_vram('after empty_cache (pre-aligner)')
+            else:
+                # Comportement original
+                output = inference(pairs, model, device, batch_size=1, verbose=not silent)
 
             with torch.enable_grad():
                 if len(imgs) > 2:
                     mode = GlobalAlignerMode.PointCloudOptimizer
                     scene = global_aligner(
                         output, device=device, mode=mode, verbose=not silent,
-                        shared_focal=not args.not_shared_focal and not args.use_gt_focal,
-                        flow_loss_weight=args.flow_loss_weight, flow_loss_fn=args.flow_loss_fn,
+                        # [MODIF] shared_focal conditionnel : True pour bonn/tum, args.shared_focal sinon
+                        shared_focal=shared_focal,
+                        flow_loss_weight=flow_loss_weight,  # [MODIF] 0.0 pour bonn/tum, args.flow_loss_weight sinon
+                        flow_loss_fn=args.flow_loss_fn,
                         depth_regularize_weight=args.depth_regularize_weight,
-                        num_total_iter=args.n_iter, temporal_smoothing_weight=args.temporal_smoothing_weight, motion_mask_thre=args.motion_mask_thre,
-                        flow_loss_start_epoch=args.flow_loss_start_epoch, flow_loss_thre=args.flow_loss_thre, translation_weight=args.translation_weight,
-                        sintel_ckpt=args.eval_dataset == 'sintel', use_self_mask=not args.use_gt_mask, sam2_mask_refine=args.sam2_mask_refine,
-                        empty_cache=len(imgs) >= 80 and len(pairs) > 600, pxl_thre=args.pxl_thresh, # empty cache to make it run on 48GB GPU
+                        num_total_iter=args.n_iter,
+                        temporal_smoothing_weight=args.temporal_smoothing_weight,
+                        motion_mask_thre=args.motion_mask_thre,
+                        flow_loss_start_epoch=args.flow_loss_start_epoch,
+                        flow_loss_thre=args.flow_loss_thre,
+                        translation_weight=args.translation_weight,
+                        sintel_ckpt=args.eval_dataset == 'sintel',
+                        use_self_mask=not args.use_gt_mask,
+                        sam2_mask_refine=args.sam2_mask_refine,
+                        # [MODIF] empty_cache=True pour bonn/tum : force PyTorch à vider les tenseurs résiduels
+                        empty_cache=(args.eval_dataset in FIXED_FOCAL_DATASETS),
+                        pxl_thre=args.pxl_thresh,
                     )
+
+                    if args.eval_dataset in FIXED_FOCAL_DATASETS:
+                        log_vram('after global_aligner init')
+
+                        # [MODIF] Libération de output dès que global_aligner l'a consommé (bonn/tum).
+                        # output contient les pointmaps bruts (~7 GiB) qui ne sont plus nécessaires.
+                        del output
+                        torch.cuda.empty_cache()
+                        log_vram('after del output')
+
+                        # [MODIF] Gel forcé des tenseurs focaux pour bonn/tum.
+                        # shared_focal=True crée 1 seul paramètre, mais requires_grad_(True) est forcé
+                        # à window_idx=0 dans optimizer.py → on le neutralise ici.
+                        with torch.no_grad():
+                            for param in scene.im_focals:
+                                param.requires_grad_(False)
+
+                        # [MODIF] Preset de la focale partagée avec requires_grad=False (bonn/tum).
+                        focal_val = scene.get_focals().mean().item()
+                        scene.preset_focal([focal_val], requires_grad=False)
+
+                        # [MODIF] Sécurité supplémentaire : gel via attributs internes si disponibles (bonn/tum).
+                        if not args.use_gt_focal:
+                            for attr in ['opt_focal', 'optimize_focal']:
+                                if hasattr(scene, attr):
+                                    setattr(scene, attr, False)
+
                     if args.use_gt_focal:
                         focal_path = os.path.join(
                             img_path.replace('final', 'camdata_left'), seq, 'focal.txt'
@@ -129,14 +230,22 @@ def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask
                             (resized_img_size[0] / original_img_size[0]),
                             (resized_img_size[1] / original_img_size[1])
                         )
-                        scene.preset_focal(focals, requires_grad=False)  # TODO: requires_grad=False
+                        scene.preset_focal(focals, requires_grad=False)
+
                     lr = 0.01
                     loss = scene.compute_global_alignment(
                         init='mst', niter=args.n_iter, schedule=args.pose_schedule, lr=lr,
                     )
+
+                    if args.eval_dataset in FIXED_FOCAL_DATASETS:
+                        log_vram('after compute_global_alignment')
+
                 else:
                     mode = GlobalAlignerMode.PairViewer
                     scene = global_aligner(output, device=device, mode=mode, verbose=not silent)
+                    # [MODIF] Libération de output pour le cas PairViewer sur bonn/tum
+                    if args.eval_dataset in FIXED_FOCAL_DATASETS:
+                        del output
 
             if args.save_pose_qualitative:
                 outfile = get_3D_model_from_scene(
@@ -145,11 +254,15 @@ def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask
                 )
             else:
                 outfile = None
-            pred_traj = scene.get_tum_poses()
+
+            # [MODIF] get_tum_poses avec timestamps réels pour bonn/tum, indices entiers sinon (comportement original).
+            pred_traj = scene.get_tum_poses(timestamps=timestamps)
 
             os.makedirs(f'{save_dir}/{seq}', exist_ok=True)
             scene.clean_pointcloud()
-            scene.save_tum_poses(f'{save_dir}/{seq}/pred_traj.txt')
+
+            # [MODIF] save_tum_poses avec timestamps réels pour bonn/tum, indices entiers sinon (comportement original).
+            scene.save_tum_poses(f'{save_dir}/{seq}/pred_traj.txt', timestamps=timestamps)
             scene.save_focals(f'{save_dir}/{seq}/pred_focal.txt')
             scene.save_intrinsics(f'{save_dir}/{seq}/pred_intrinsics.txt')
             scene.save_depth_maps(f'{save_dir}/{seq}')
@@ -181,6 +294,15 @@ def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask
                 outfile = None
                 bug = True
 
+            # [MODIF] Libération explicite de scene après tous les save (bonn/tum).
+            # Évite l'accumulation de 21+ GiB entre séquences consécutives.
+            # Pour les autres datasets : comportement original (pas de del explicite).
+            if args.eval_dataset in FIXED_FOCAL_DATASETS:
+                del scene
+                torch.cuda.empty_cache()
+                gc.collect()
+                log_vram('after del scene (end of seq)')
+
             ate_list.append(ate)
             rpe_trans_list.append(rpe_trans)
             rpe_rot_list.append(rpe_rot)
@@ -196,7 +318,9 @@ def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask
         except Exception as e:
             if 'out of memory' in str(e):
                 # Handle OOM
-                torch.cuda.empty_cache()  # Clear the CUDA memory
+                torch.cuda.empty_cache()
+                # [MODIF] Affichage du message complet pour faciliter le diagnostic OOM
+                print(f'OOM error in sequence {seq}: {str(e)}')
                 with open(error_log_path, 'a') as f:
                     f.write(f'OOM error in sequence {seq}, skipping this sequence.\n')
                 print(f'OOM error in sequence {seq}, skipping...')
@@ -207,7 +331,7 @@ def eval_pose_estimation_dist(args, model, device, img_path, save_dir=None, mask
                 print(f'Traj evaluation error in sequence {seq}, skipping.')
             else:
                 raise e  # Rethrow if it's not an expected exception
-            
+
     # Aggregate results across all processes
     if misc.is_dist_avail_and_initialized():
         torch.distributed.barrier()
