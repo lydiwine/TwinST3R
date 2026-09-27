@@ -12,20 +12,20 @@ from stereo.utils import batch_is_stereo
 
 class StereoMetricMixin:
     """
-    Mixin à combiner (héritage multiple, PLACÉ AVANT la classe dust3r) avec
-    n'importe quelle classe de la famille Regr3D :
+    Mixin to be combined (multiple inheritance, PLACED BEFORE the dust3r class)
+    with any class from the Regr3D family:
         class StereoX(StereoMetricMixin, Regr3D_ScaleInv): pass
 
-    is_stereo == False : délégation à 100% à super().get_all_pts3d(**kw) ->
-        résultat bit-identique à la classe dust3r encapsulée, quelle qu'elle
-        soit (norm_mode, shift-inv, scale-inv...).
+    is_stereo == False: 100% delegation to super().get_all_pts3d(**kw) ->
+        bit-identical result to the wrapped dust3r class, whatever it is
+        (norm_mode, shift-inv, scale-inv...).
 
-    is_stereo == True : renvoie les pointmaps GT et pred BRUTES (métriques),
-        exprimées dans le repère de la vue 1, exactement comme Regr3D AVANT
-        tout appel à normalize_pointcloud(). Le facteur de normalisation est
-        forcé à 1. Comme super() n'est jamais appelé sur ce chemin, toute
-        logique supplémentaire de Regr3D_ShiftInv / ScaleInv / ScaleShiftInv
-        est également court-circuitée (pas seulement le norm_mode de base).
+    is_stereo == True: returns the RAW (metric) GT and pred pointmaps,
+        expressed in view 1's frame, exactly as Regr3D does BEFORE
+        any call to normalize_pointcloud(). The normalization factor is
+        forced to 1. Since super() is never called on this path, any
+        additional logic from Regr3D_ShiftInv / ScaleInv / ScaleShiftInv
+        is also short-circuited (not just the base norm_mode).
     """
 
     def get_all_pts3d(self, gt1, gt2, pred1, pred2, **kw):
@@ -34,13 +34,21 @@ class StereoMetricMixin:
 
         dist_clip = kw.get('dist_clip', None)
 
-        # même convention que Regr3D : tout est exprimé par rapport à la caméra de la vue 1
+        # same convention as Regr3D: everything is expressed relative to view 1's camera
         in_camera1 = inv(gt1['camera_pose'])
         gt_pts1 = geotrf(in_camera1, gt1['pts3d'])
         gt_pts2 = geotrf(in_camera1, gt2['pts3d'])
 
         valid1 = gt1['valid_mask'].clone()
         valid2 = gt2['valid_mask'].clone()
+        
+        # --- M_sky(p): excludes the sky from metric supervision ---
+        sky1 = gt1.get('sky_mask')
+        sky2 = gt2.get('sky_mask')
+        if sky1 is not None:
+            valid1 &= ~sky1.bool()
+        if sky2 is not None:
+            valid2 &= ~sky2.bool()
 
         if dist_clip is not None:
             dis1 = gt_pts1.norm(dim=-1)
@@ -51,7 +59,7 @@ class StereoMetricMixin:
         pr_pts1 = get_pred_pts3d(gt1, pred1, use_pose=False)
         pr_pts2 = get_pred_pts3d(gt2, pred2, use_pose=True)
 
-        # échelle métrique : aucune normalisation, facteur forcé à 1
+        # metric scale: no normalization, factor forced to 1
         norm_factor = gt_pts1.new_ones(gt_pts1.shape[0])
         monitoring = {'norm_factor': norm_factor}
 

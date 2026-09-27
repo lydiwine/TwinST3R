@@ -9,7 +9,7 @@ from scipy import ndimage
 #   keep_only_top_connected : keep only the connected component touching the top.
 #   min_size : minimum size (pixels) to keep a component.
 SKY_CONFIG = {
-    'Spring':          dict(enabled=True,  depth_thresh=360.0,  keep_only_top_connected=True,  min_size=500),
+    'Spring':          dict(enabled=True,  depth_thresh=720.0,  keep_only_top_connected=True,  min_size=500),
     'tartanair':       dict(enabled=True,  depth_thresh=150.0, keep_only_top_connected=True,  min_size=500),
     'dynamic_replica': dict(enabled=False, depth_thresh=None,  keep_only_top_connected=False, min_size=500),  # indoor
 }

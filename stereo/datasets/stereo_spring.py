@@ -109,9 +109,12 @@ class StereoSpringDUSt3R(StereoPairDataset):
             img = imread_cv2(osp.join(seq, f'frame_{side}', f'frame_{side}_{fid:04d}.png'))
 
             # Reference camera disparity -> metric depth (same as the temporal loader)
+            
             disp = readDsp5Disp(osp.join(seq, f'disp1_{side}', f'disp1_{side}_{fid:04d}.dsp5'))
             with np.errstate(divide='ignore', invalid='ignore'):
-                depth = get_depth(disp, intr).astype(np.float32)
+            # disp is in UHD units (2x grid) whereas intr (fx) is calibrated in HD:
+            # disp is brought back to HD units before get_depth so that fx/disp is consistent
+                depth = get_depth(disp / 2.0, intr).astype(np.float32)
             depth = np.ascontiguousarray(depth[::2, ::2])   # GT is 2x larger than the image
             depth[~np.isfinite(depth) | (depth <= 0)] = -1  # invalid = -1 (temporal loader convention)
 
