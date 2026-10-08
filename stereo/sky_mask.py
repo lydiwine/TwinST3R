@@ -12,6 +12,8 @@ SKY_CONFIG = {
     'Spring':          dict(enabled=True,  depth_thresh=720.0,  keep_only_top_connected=True,  min_size=500),
     'tartanair':       dict(enabled=True,  depth_thresh=150.0, keep_only_top_connected=True,  min_size=500),
     'dynamic_replica': dict(enabled=False, depth_thresh=None,  keep_only_top_connected=False, min_size=500),  # indoor
+    'sintel_stereo':   dict(enabled=True, depth_thresh=350.0, keep_only_top_connected=True, min_size=500),
+    'kitti_stereo':    dict(enabled=False, depth_thresh=None,  keep_only_top_connected=False, min_size=500),  #lidar
 }
 
 

@@ -1,0 +1,34 @@
+====================================================================================================
+EXP 3 -- detach_conf -- Dataset: DynamicReplica
+====================================================================================================
+
+variant = baseline
+  red_geo     : mean=97.41  std=0.75  min=96.03  max=98.16
+  L_cross_fin : mean=0.217238  std=0.099735  min=0.120326  max=0.399792
+
+variant = detach
+  red_geo     : mean=97.85  std=1.16  min=95.62  max=98.76
+  L_cross_fin : mean=0.422794  std=0.182338  min=0.232561  max=0.754823
+
+variant = scaled
+  red_geo     : mean=98.85  std=0.45  min=98.20  max=99.47
+  L_cross_fin : mean=0.093502  std=0.036315  min=0.036327  max=0.148987
+
+Détail :
+   variant  seed     red_geo    L_cross_final
+--------------------------------------------------
+  baseline     0       96.03         0.399792
+  baseline     1       98.16         0.143403
+  baseline     2       97.46         0.183986
+  baseline     3       97.35         0.238685
+  baseline     4       98.04         0.120326
+    detach     0       98.04         0.439668
+    detach     1       95.62         0.754823
+    detach     2       98.10         0.402329
+    detach     3       98.76         0.232561
+    detach     4       98.73         0.284588
+    scaled     0       98.53         0.036327
+    scaled     1       99.47         0.097235
+    scaled     2       98.97         0.103211
+    scaled     3       98.20         0.148987
+    scaled     4       99.10         0.081753

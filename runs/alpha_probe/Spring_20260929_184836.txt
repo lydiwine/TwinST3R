@@ -1,0 +1,116 @@
+========================================================================================================================
+Alpha probe -- Dataset: Spring
+========================================================================================================================
+  n_iters          : 1500  (budget total de référence)
+  train_steps      : 100  (6.7% de n_iters, alpha=0)
+  probe_every      : 50 steps  (3 sondes effectuées)
+  n_probe_batches  : 5 (fixes, moyennés)
+  seed             : 0
+  shared_params    : tous les params entraînables (décodeur + têtes)
+  L_geo            : ConfLoss(StereoRegr3D_ScaleShiftInv(L21, avg_dis), alpha=0.2)
+  L_cross          : CrossConsistencyLoss(use_sky_mask=True, stereo_only=True)
+  alpha_star       : -<g_geo,g_cross> / ||g_cross||^2, clipped à [0.0, 1.0]
+========================================================================================================================
+
+  step       L_geo     L_cross     ||g_geo||   ||g_cross||   ratio_grad   <g_geo,g_cross>     cos_sim       a*_raw      a*_clip   ||g_total||
+---------------------------------------------------------------------------------------------------------------------------------------------
+     0    138.4345      0.3721    3.7490e+02    4.1879e+01       8.9520      5.500302e+03     +0.3503      -3.1359       0.0000    3.7490e+02
+    50     53.0545     20.0587    5.7892e+02    1.4618e+03       0.3960     -7.748567e+05     -0.9155       0.3626       0.3626    2.3260e+02
+   100     47.9437     29.9963    1.6057e+02    2.2273e+03       0.0721      2.422787e+05     +0.6538      -0.0488       0.0000    1.6057e+02
+
+========================================================================================================================
+RÉSUMÉ INITIAL / FINAL / RÉDUCTION
+========================================================================================================================
+          métrique           initial             final     réduction
+----------------------------------------------------------------------
+             L_geo        138.434488         47.943684         65.4%
+           L_cross          0.372095         29.996312      -7961.5%
+        norm_g_geo        3.7490e+02        1.6057e+02         57.2%
+      norm_g_cross        4.1879e+01        2.2273e+03      -5218.3%
+        ratio_grad          8.951957          0.072093         99.2%
+               dot        5.5003e+03        2.4228e+05      -4304.8%
+           cos_sim          0.350300          0.653837        -86.7%
+    alpha_star_raw         -3.135900         -0.048846         98.4%
+alpha_star_clipped          0.000000          0.000000           n/a
+      norm_g_total        3.7490e+02        1.6057e+02         57.2%
+
+  Note : 'initial' = première sonde (step 0), 'final' = dernière sonde (step 100)
+========================================================================================================================
+
+========================================================================================================================
+RÉSUMÉ STATISTIQUE
+========================================================================================================================
+
+  ratio_grad = ||g_geo|| / ||g_cross||
+    médiane : 0.396047
+    moyenne : 3.140032
+    min     : 0.072093
+    max     : 8.951957
+    std     : 4.111779
+
+  cos_sim = <g_geo,g_cross> / (||g_geo||*||g_cross||)
+    médiane : 0.350300
+    moyenne : 0.029554
+    min     : -0.915476
+    max     : 0.653837
+    std     : 0.679629
+
+  <g_geo, g_cross>
+    médiane : 5500.301562
+    moyenne : -175692.579687
+    min     : -774856.725000
+    max     : 242278.684375
+    std     : 434560.510104
+
+  alpha_star_raw = -<g_geo,g_cross> / ||g_cross||^2
+    médiane : -0.048846
+    moyenne : -0.940702
+    min     : -3.135900
+    max     : 0.362639
+    std     : 1.561303
+
+  alpha_star_clipped (borné à [0.0, 1.0])
+    médiane : 0.000000
+    moyenne : 0.120880
+    min     : 0.000000
+    max     : 0.362639
+    std     : 0.170950
+
+  ||g_total|| = ||g_geo + alpha_star_clipped * g_cross||
+    médiane : 232.604498
+    moyenne : 256.025287
+    min     : 160.569501
+    max     : 374.901862
+    std     : 89.054254
+
+  Stabilité des normes de gradient (std sur les 5 batches)
+    ||g_geo||   : CV moyen = 0.079
+    ||g_cross|| : CV moyen = 0.002
+
+========================================================================================================================
+HISTOGRAMME DE alpha_star_clipped
+========================================================================================================================
+  [0.0, 0.2] :   2 sondes
+  [0.2, 0.4] :   1 sondes
+  [0.4, 0.6] :   0 sondes
+  [0.6, 0.8] :   0 sondes
+  [0.8, 1.0] :   0 sondes
+
+  alpha_star_raw outliers :
+    < 0.0 : 2 sondes
+    > 1.0 : 0 sondes
+    total sondes  : 3
+
+========================================================================================================================
+RECOMMANDATION
+========================================================================================================================
+  alpha recommandé (ratio_grad médian)        : 0.3960
+  alpha recommandé (alpha_star_raw médian)    : -0.0488
+  alpha recommandé (alpha_star_clipped médian): 0.0000
+
+  Interprétation :
+    - alpha_star minimise ||g_geo + alpha*g_cross||^2 (option 3).
+    - Si alpha_star_raw < 0 : gradients alignés -> L_cross n'aide pas.
+    - Si alpha_star_raw > 1 : gradients fortement opposés -> L_cross aide beaucoup.
+    - Si alpha_star_clipped reste proche de 0 : L_cross est orthogonale à L_geo.
+    - Comparer alpha_star_clipped à ratio_grad : les deux méthodes doivent converger.

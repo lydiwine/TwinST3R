@@ -1,0 +1,35 @@
+====================================================================================================
+EXP 3 -- detach_conf -- Dataset: TartanAir
+====================================================================================================
+
+variant = baseline
+  red_geo     : mean=96.14  std=0.82  min=94.93  max=97.06
+  L_cross_fin : mean=0.888018  std=0.191635  min=0.620450  max=1.126749
+
+variant = detach
+  red_geo     : mean=96.73  std=0.62  min=96.00  max=97.86
+  L_cross_fin : mean=0.765209  std=0.216978  min=0.436782  max=1.088344
+
+variant = scaled
+  red_geo     : mean=96.58  std=1.07  min=94.62  max=97.51
+  L_cross_fin : mean=0.691799  std=0.373484  min=0.409260  max=1.416569
+
+Détail :
+   variant  seed     red_geo    L_cross_final
+--------------------------------------------------
+  baseline     0       96.83         0.715086
+  baseline     1       95.44         1.126749
+  baseline     2       94.93         1.037760
+  baseline     3       96.44         0.940043
+  baseline     4       97.06         0.620450
+    detach     0       97.86         0.436782
+    detach     1       96.46         0.887649
+    detach     2       96.77         0.681488
+    detach     3       96.56         0.731784
+    detach     4       96.00         1.088344
+    scaled     0       97.51         0.423678
+    scaled     1       97.03         0.656146
+    scaled     2       94.62         1.416569
+    scaled     3       96.31         0.553340
+    scaled     4       97.45         0.409260
+

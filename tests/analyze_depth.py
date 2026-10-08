@@ -10,6 +10,8 @@ def build_datasets():
     from stereo.datasets.stereo_spring import StereoSpringDUSt3R
     from stereo.datasets.stereo_tartanair import StereoTartanAirDUSt3R
     from stereo.datasets.stereo_dynamic_replica import StereoDynamicReplicaDUSt3R
+    from stereo.datasets.stereo_sintel import StereoSintelDUSt3R
+    from stereo.datasets.stereo_kitti import StereoKittiDUSt3R
     return {
         'Spring': StereoSpringDUSt3R(
             dataset_location='data/spring', dset='', frame_step=2,
@@ -20,6 +22,22 @@ def build_datasets():
         'DynamicReplica': StereoDynamicReplicaDUSt3R(
             dataset_location='data/dr_v2', dset='valid', frame_step=10,
             resolution=(512, 288), aug_crop=16, z_far=80),
+        'Sintel': StereoSintelDUSt3R(
+            dataset_location='data/sintel_stereo/training',
+            dset='clean',            # 'clean' ou 'final'
+            frame_step=2,            # cohérent avec Spring/TartanAir
+            resolution=(512, 288),   # Sintel natif = 1024x436, 512x288 est dans la même famille
+            aug_crop=16,
+            z_far=80),
+        'Kitti': StereoKittiDUSt3R(
+            dataset_location='data/kitti_stereo_2015/training',
+            dset='',                 # unused, gardé pour cohérence CLI
+            disp_type='occ',         # 'occ' = tous les pixels GT, 'noc' = non-occluded seulement
+            img_frame='10',          # suffixe image : <id>_10.png
+            frame_step=10,           # KITTI a beaucoup de paires, sous-échantillonner
+            resolution=(512, 160),
+            aug_crop=16,
+            z_far=80)
     }
 
 

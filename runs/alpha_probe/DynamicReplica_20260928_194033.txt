@@ -1,0 +1,64 @@
+==========================================================================================
+Alpha probe -- Dataset: DynamicReplica
+==========================================================================================
+  n_iters          : 1500  (budget total de référence)
+  train_steps      : 1500  (100.0% de n_iters, alpha=0)
+  probe_every      : 100 steps  (16 sondes effectuées)
+  n_probe_batches  : 5 (fixes, moyennés)
+  seed             : 0
+  shared_params    : tous les params entraînables (décodeur + têtes)
+  L_geo            : ConfLoss(StereoRegr3D_ScaleShiftInv(L21, avg_dis), alpha=0.2)
+  L_cross          : CrossConsistencyLoss(use_sky_mask=True, stereo_only=True)
+==========================================================================================
+
+  step       L_geo     L_cross     ||g_geo||   ||g_cross||   ratio_grad   ratio_loss
+------------------------------------------------------------------------------------
+     0      9.7685      0.3527    3.0245e+01    4.0978e+01         0.74        27.70
+   100      1.5463      1.1264    9.6689e+01    1.1553e+02         0.84         1.37
+   200      0.3283      0.1725    4.6546e+01    5.4004e+01         0.86         1.90
+   300      0.3534      0.2446    4.0137e+01    4.6501e+01         0.86         1.44
+   400      0.3595      0.3054    5.2718e+01    6.6854e+01         0.79         1.18
+   500      0.4012      0.3943    4.7495e+01    7.7411e+01         0.61         1.02
+   600      0.3453      0.3562    5.1701e+01    7.3323e+01         0.71         0.97
+   700      0.3419      0.4245    4.4471e+01    5.9150e+01         0.75         0.81
+   800      0.2648      0.2727    4.8648e+01    5.3507e+01         0.91         0.97
+   900      0.2640      0.3508    5.1815e+01    8.4559e+01         0.61         0.75
+  1000      0.1141      0.2896    4.5667e+01    7.6524e+01         0.60         0.39
+  1100      0.0784      0.2165    3.4025e+01    5.6661e+01         0.60         0.36
+  1200      0.2996      0.2898    5.6874e+01    6.9107e+01         0.82         1.03
+  1300      0.1558      0.3810    4.8835e+01    7.6961e+01         0.63         0.41
+  1400      0.1843      0.2201    6.5161e+01    6.5948e+01         0.99         0.84
+  1500      0.2129      0.5690    6.5604e+01    1.2886e+02         0.51         0.37
+
+==========================================================================================
+RÉSUMÉ
+==========================================================================================
+
+  ratio_grad  (||g_geo|| / ||g_cross||)
+    médiane : 0.7450
+    moyenne : 0.7396
+    min     : 0.5091
+    max     : 0.9881
+    std     : 0.1315
+
+  ratio_loss  (L_geo / L_cross)
+    médiane : 0.9702
+    moyenne : 2.5953
+    min     : 0.3620
+    max     : 27.6998
+    std     : 6.4951
+
+  Stabilité des normes de gradient (std sur les 5 batches)
+    ||g_geo||   : CV moyen = 0.017
+    ||g_cross|| : CV moyen = 0.006
+
+==========================================================================================
+RECOMMANDATION
+==========================================================================================
+  alpha d'équilibre (basé sur ratio_grad) : 0.7450
+  (pour comparaison, ratio_loss médian  : 0.9702)
+
+  Interprétation :
+    - Si ratio_grad << ratio_loss, l'équilibrage par les valeurs est trompeur.
+    - Si ratio_grad varie fortement au cours du run, un alpha fixe est inadapté.
+    - alpha recommandé = ratio_grad médian (à affiner avec le sweep de e0).

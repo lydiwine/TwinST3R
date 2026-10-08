@@ -1,3 +1,4 @@
+#train_stereo.py
 from stereo.__init__ import register
 from stereo.utils import dataset_mode, batch_is_stereo, iter_leaf_datasets
 from dust3r.losses import ConfLoss, L21

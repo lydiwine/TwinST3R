@@ -1,0 +1,34 @@
+====================================================================================================
+EXP 3 -- detach_conf -- Dataset: Spring
+====================================================================================================
+
+variant = baseline
+  red_geo     : mean=93.50  std=0.45  min=93.01  max=94.26
+  L_cross_fin : mean=5.920086  std=2.200612  min=3.310455  max=8.940078
+
+variant = detach
+  red_geo     : mean=93.99  std=2.12  min=89.98  max=95.87
+  L_cross_fin : mean=4.744343  std=1.860931  min=2.862803  max=7.902213
+
+variant = scaled
+  red_geo     : mean=91.26  std=3.84  min=85.81  max=95.65
+  L_cross_fin : mean=6.115549  std=2.885446  min=2.783328  max=11.322575
+
+Détail :
+   variant  seed     red_geo    L_cross_final
+--------------------------------------------------
+  baseline     0       93.57         6.541289
+  baseline     1       93.01         8.940078
+  baseline     2       93.06         3.310455
+  baseline     3       94.26         3.485322
+  baseline     4       93.59         7.323287
+    detach     0       95.87         2.862803
+    detach     1       89.98         2.903121
+    detach     2       94.77         4.670886
+    detach     3       93.83         7.902213
+    detach     4       95.47         5.382693
+    scaled     0       95.61         4.718731
+    scaled     1       89.99         6.697182
+    scaled     2       85.81        11.322575
+    scaled     3       95.65         5.055930
+    scaled     4       89.23         2.783328
