@@ -22,15 +22,20 @@ class StereoPairDataset(BaseStereoViewDataset):
         # by up to 4%).
         # We capture the state BEFORE the loop and restore it before each call:
         # both views see the same jitter, K_L == K_R guaranteed.
-        # Note: `aug_focal` is not affected (uses global np.random.beta,
-        # not rng), and the portrait/landscape transposition (line 172) is
-        # never reached for our landscape resolutions.
+        # `aug_focal` ALSO has to be synchronized: it draws crop_scale from the GLOBAL
+        # np.random (np.random.beta, line 178 of base_stereo_view_dataset.py), not from
+        # `rng`, and that crop changes fx/fy/cx/cy. We therefore capture the global
+        # np.random state too and restore it before each view.
+        # The portrait/landscape transposition (line 172) is never reached for our
+        # landscape resolutions.
         rng_state = rng.bit_generator.state
+        np_state = np.random.get_state()
 
         views = []
         for side in ('left', 'right'):
             p = pair[side]
             rng.bit_generator.state = rng_state  # restore before each view
+            np.random.set_state(np_state)        # same aug_focal draw for both views
             img, depth, K = self._crop_resize_if_necessary(
                 p['img'], p['depthmap'], p['K'], resolution, rng=rng,
                 info=(pair['instance'], side))

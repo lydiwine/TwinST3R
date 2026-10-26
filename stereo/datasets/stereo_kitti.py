@@ -73,6 +73,7 @@ class StereoKittiDUSt3R(StereoPairDataset):
                  frame_step=1,          # 1 = every pair; 2 = every other pair, etc.
                  seq_list=None,         # if given: keep only these ids (e.g. ['000000', '000001'])
                  remove_seq_list=None,  # ids to exclude
+                 baseline=None,         # None = per-pair baseline from the calibration; else a fixed value in metres (e.g. 0.54)
                  quick=False,
                  verbose=False,
                  *args,
@@ -86,6 +87,7 @@ class StereoKittiDUSt3R(StereoPairDataset):
         self.disp_type = disp_type
         self.img_frame = img_frame
         self.verbose = verbose
+        self.fixed_baseline = None if baseline is None else float(baseline)
         remove_seq_list = remove_seq_list or []
 
         disp_dir = osp.join(dataset_location, f'disp_{disp_type}_0')
@@ -116,15 +118,20 @@ class StereoKittiDUSt3R(StereoPairDataset):
             if not np.allclose(P2[:3, :3], P3[:3, :3], atol=1e-3):
                 print(f'WARNING {i}: K_left != K_right in calib (max diff = '
                       f'{np.abs(P2[:3, :3] - P3[:3, :3]).max():.4f})')
-            B = (P2[0, 3] - P3[0, 3]) / fx
-            self._calib[i] = (P2[:3, :3].astype(np.float32), float(B))
+            B = (P2[0, 3] - P3[0, 3]) / fx   # baseline from the calibration (metres)
             baselines.append(B)
+            if self.fixed_baseline is not None:
+                B = self.fixed_baseline      # same fixed baseline for every pair (depth AND right-camera pose)
+            self._calib[i] = (P2[:3, :3].astype(np.float32), float(B))
         if baselines:
             b = np.array(baselines)
             print('collected %d stereo pairs in %s (disp=%s) | baseline: median %.4f, min %.4f, max %.4f'
                   % (len(self.pairs), dataset_location, disp_type, np.median(b), b.min(), b.max()))
             if (b.max() - b.min()) / np.median(b) > 0.01:
                 print('WARNING: baseline varies by more than 1% across pairs')
+            if self.fixed_baseline is not None:
+                print('using a fixed baseline of %.4f m for all pairs (calibration median %.4f m)'
+                      % (self.fixed_baseline, np.median(b)))
 
     # ------------------------------------------------------------------ paths
     def _img(self, i, side):

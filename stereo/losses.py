@@ -64,7 +64,10 @@ class StereoMetricMixin:
 
         # metric scale: no normalization, factor forced to 1
         norm_factor = gt_pts1.new_ones(gt_pts1.shape[0])
-        monitoring = {'norm_factor': norm_factor}
+
+        # monitoring values must be python floats: MetricLogger.update() calls .item() on tensors,
+        # which fails for a (B,) tensor with B > 1
+        monitoring = {'norm_factor': float(norm_factor.mean())}
 
         return gt_pts1, gt_pts2, pr_pts1, pr_pts2, valid1, valid2, monitoring
 

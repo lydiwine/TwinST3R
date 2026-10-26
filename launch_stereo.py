@@ -1,39 +1,50 @@
 # --------------------------------------------------------
-# Point d'entrée pour l'entraînement stéréo, en complément de launch.py.
+# Entry point for stereo training, complementing launch.py.
 #
-# launch.py (dust3r d'origine, jamais modifié) construit train_criterion/
-# test_criterion via eval(args.train_criterion) dans l'espace de noms du
-# MODULE dust3r.training (qui ne fait que `from dust3r.losses import *`,
-# donc ne connaît pas les classes de stereo/).
+# launch.py (the original dust3r one, never modified) builds train_criterion / test_criterion with
+# eval(args.train_criterion) in the namespace of the MODULE dust3r.training (which only does
+# `from dust3r.losses import *`, so it does not know the classes of stereo/).
 #
-# eval() sans globals/locals explicites utilise les globals de la frame
-# appelante, c'est-à-dire le __dict__ du module où la fonction appelante
-# est définie. En injectant les classes stereo comme attributs du MODULE
-# dust3r.training avant d'appeler train(args), on les rend visibles à cet
-# eval() -- sans modifier un seul caractère de dust3r/training.py.
+# eval() without explicit globals/locals uses the globals of the calling frame, i.e. the __dict__ of the module where
+# the calling function is defined. By injecting the stereo classes as attributes of the MODULE dust3r.training before
+# calling train(args), they become visible to that eval() -- without changing a single character of dust3r/training.py.
 #
-# register() (stereo/__init__.py) est supposé déjà enregistrer les classes
-# de dataset stéréo dans l'espace de noms résolu par eval(args.train_dataset)
-# (cf. dust3r/datasets). À confirmer : voir la question posée dans le chat.
+# register() (stereo/__init__.py) registers the stereo dataset classes in the namespace resolved by
+# eval(args.train_dataset) (see dust3r/datasets).
 # --------------------------------------------------------
-import dust3r.training as training  # le MODULE, pas ses symboles
+import dust3r.training as training  # the MODULE, not its symbols
 
 from stereo import register
 from stereo.losses import StereoRegr3D_ScaleShiftInv, CrossConsistencyLoss
-# TODO: ajouter ici toute autre classe stéréo référencée depuis
-# --train_criterion / --test_criterion (ex. StereoRegr3D, StereoRegr3D_ShiftInv,
-# StereoRegr3D_ScaleInv) au fur et à mesure des besoins.
+# TODO: add here any other stereo class referenced from --train_criterion / --test_criterion
+# (e.g. StereoRegr3D, StereoRegr3D_ShiftInv, StereoRegr3D_ScaleInv) as needed.
 
-register()  # enregistre StereoSpringDUSt3R / StereoTartanAirDUSt3R / StereoDynamicReplicaDUSt3R
+register()  # registers StereoSpringDUSt3R / StereoTartanAirDUSt3R / StereoDynamicReplicaDUSt3R
 
-# Injection : on pose les attributs sur l'OBJET MODULE, pas sur ses globals()
-# copiés -- training.__dict__ est le même dict que celui vu par eval() dans
-# les fonctions définies dans ce module.
+# Injection: set the attributes on the module OBJECT, not on a copy of its globals() --
+# training.__dict__ is the same dict as the one seen by eval() in the functions defined in that module.
 training.StereoRegr3D_ScaleShiftInv = StereoRegr3D_ScaleShiftInv
 training.CrossConsistencyLoss = CrossConsistencyLoss
 
+# The .glb visualisation written at batch 0 of every train / test epoch is a side output. Its gt branch fails when the
+# valid mask of that sample is empty (zero-size array in dust3r/viz.py uint8). dust3r/training.py binds the function with
+# "from dust3r.inference import visualize_results" and resolves it in its module globals at call time, so replacing the
+# attribute on the module covers the train and the test call sites. The return value is only read when --wandb is set.
+_orig_visualize_results = training.visualize_results
+
+
+def _safe_visualize_results(*args, **kwargs):
+    try:
+        return _orig_visualize_results(*args, **kwargs)
+    except Exception as e:  # visualisation must never stop a multi-day run; the reason is printed in the log
+        print(f"[launch_stereo] visualisation skipped ({kwargs.get('visualize_type')}): {type(e).__name__}: {e}")
+        return None
+
+
+training.visualize_results = _safe_visualize_results
+
 if __name__ == '__main__':
-    # À partir d'ici, identique à launch.py.
+    # From here on, identical to launch.py.
     import croco.utils.misc as misc  # noqa
     import torch
     import torch.backends.cudnn as cudnn
@@ -46,9 +57,9 @@ if __name__ == '__main__':
 
     if args.mode.startswith('eval'):
         raise NotImplementedError(
-            "launch_stereo.py ne couvre que --mode=train pour l'instant ; "
-            "le bloc eval_pose/eval_depth de launch.py n'a pas été recopié "
-            "faute d'avoir vu s'il doit aussi passer par les classes stereo."
+            "launch_stereo.py only covers --mode=train for now; "
+            "the eval_pose / eval_depth block of launch.py was not copied "
+            "because it was not checked whether it must also go through the stereo classes."
         )
 
     training.train(args)
