@@ -26,10 +26,10 @@ from collections import defaultdict
 
 
 # --------------------------------------------------------------------------- #
-# Configuration (fixed paths)
+# Configuration (paths)
 # --------------------------------------------------------------------------- #
-
-DR_V2_ROOT  = Path("/home/lydi/Monst3r/monst3r/data/dr_v2/valid")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DR_V2_ROOT = REPO_ROOT / "data" / "dr_v2" / "valid"
 # output lives inside DR_V2_ROOT — images_90/ and depth_90/ distinguish
 # preprocessed files from originals (images/ and depths/)
 
