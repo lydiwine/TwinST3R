@@ -23,12 +23,6 @@ import glob
 import os
 import shutil
 depth_dirs = glob.glob("../data/kitti/val/*/proj_depth/groundtruth/image_02")
-#Resoudre pb
-print("Dossier actuel de travail :", os.getcwd())
-print("Tentative de recherche dans :", os.path.abspath("../data/kitti/val/"))
-depth_dirs = glob.glob("../data/kitti/val/*/proj_depth/groundtruth/image_02")
-print("Nombre de dossiers trouvés :", len(depth_dirs))
-#Resoudre pb
 for dir in depth_dirs:
     # new depth dir
     new_depth_dir = "../data/kitti/depth_selection/val_selection_cropped/groundtruth_depth_gathered/" + dir.split("/")[-4]+"_02"

@@ -53,7 +53,6 @@ if __name__ == '__main__':
 
     args = training.get_args_parser()
     args = args.parse_args()
-    args.shared_focal = not args.not_shared_focal
 
     if args.mode.startswith('eval'):
         raise NotImplementedError(
