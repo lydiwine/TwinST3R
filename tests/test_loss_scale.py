@@ -1,3 +1,7 @@
+"""
+StereoMetricMixin behaviour: unchanged MonST3R loss on temporal batches, metric (no normalization) on stereo batches.
+CPU only, synthetic data.
+"""
 import torch
 from dust3r.losses import Regr3D, L21
 from stereo.losses import StereoRegr3D
@@ -55,5 +59,5 @@ def test_stereo_norm_factor_is_one():
     gt1, gt2, pred1, pred2 = make_views(is_stereo=True, scale_pred=2.0)
     new = StereoRegr3D(L21, norm_mode='avg_dis')
     *_, monitoring = new.get_all_pts3d(gt1, gt2, pred1, pred2)
-    nf = monitoring['norm_factor']
-    assert torch.allclose(nf, torch.ones_like(nf))
+    # monitoring values are python floats (MetricLogger calls .item() on tensors)
+    assert monitoring['norm_factor'] == 1.0
