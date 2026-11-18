@@ -17,7 +17,6 @@ checkpoints*
 # Training / evaluation outputs 
 results
 runs
-tests
 davis_results*
 viser_result
 avg_error
