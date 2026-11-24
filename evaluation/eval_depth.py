@@ -73,7 +73,7 @@ def get_args():
     p.add_argument('--output_dir', required=True)
     p.add_argument('--sintel_root', default='data/sintel/training')
     p.add_argument('--sintel_stereo_root', default='data/sintel_stereo/training')
-    p.add_argument('--kitti_root', default='/datasets/kitti_stereo_2015/training')   # external dataset
+    p.add_argument('--kitti_root', default='data/kitti_stereo_2015/training')
     p.add_argument('--kitti_baseline', type=float, default=0.54)
     p.add_argument('--max_depth', type=float, default=80.0)
     p.add_argument('--limit', type=int, default=0, help='evaluate only the first N frames (smoke test)')

@@ -71,7 +71,7 @@ CONFIGS = {
 EVAL_SETS = [
     ('sintel_stereo', "200 @ StereoSintelDUSt3R(dset='clean', z_far=80, dataset_location='data/sintel_stereo/training', "
                       "resolution=[(512, 288)])"),
-    ('kitti_stereo', "200 @ StereoKittiDUSt3R(baseline=0.54, dataset_location='/datasets/kitti_stereo_2015/training', "
+    ('kitti_stereo', "200 @ StereoKittiDUSt3R(baseline=0.54, dataset_location='data/kitti_stereo_2015/training', "
                      "resolution=[(512, 160)])"),
 ]
 

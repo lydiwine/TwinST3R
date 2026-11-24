@@ -13,7 +13,7 @@ dataset_metadata = {
         'seq_list': None,
         'full_seq': True,
         'mask_path_seq_func': lambda mask_path, seq: os.path.join(mask_path, seq),
-        'skip_condition': lambda save_dir, seq: 'source_right' in seq,
+        'skip_condition': None,
         'process_func': None,  # Not used in mono depth estimation
     },
     'kitti': {
@@ -89,12 +89,10 @@ dataset_metadata = {
         'dir_path_func': lambda img_path, seq: os.path.join(img_path, seq, 'images_90'),
         'gt_traj_func': lambda img_path, anno_path, seq: os.path.join(img_path, seq, 'gt_traj.txt'),
         'traj_format': 'replica',
-        'seq_list': sorted([s for s in os.listdir('data/dr_v2/valid')
-                            if os.path.isdir(f'data/dr_v2/valid/{s}')
-                            and s.endswith('_source_left')]),
-        'full_seq': False,
+        'seq_list': None,
+        'full_seq': True,   # sequences are listed from img_path at evaluation time
         'mask_path_seq_func': lambda mask_path, seq: None,
-        'skip_condition': None,
+        'skip_condition': lambda save_dir, seq: not seq.endswith('_source_left'),   # left camera only
         'process_func': lambda args, img_path: process_dynamic_replica_v2(args, img_path),
     },
 }

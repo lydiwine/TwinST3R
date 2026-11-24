@@ -39,7 +39,7 @@ if [ "$MODE" = "stereo" ]; then
     LAUNCHER=launch_stereo.py
     SAUG="${AUG}, aug_focal=0.9"
     TRAIN="${N_TA} @ StereoTartanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/TartanAir', ${SAUG}) + ${N_SP} @ StereoSpringDUSt3R(dset='', z_far=80, dataset_location='data/spring', ${SAUG}) + ${N_DR} @ StereoDynamicReplicaDUSt3R(dataset_location='data/dr_v2', dset='valid', ${SAUG})"
-    TEST="${NTEST} @ StereoSintelDUSt3R(dset='clean', z_far=80, dataset_location='data/sintel_stereo/training', resolution=[(512, 288)]) + ${NTEST} @ StereoKittiDUSt3R(dataset_location='/datasets/kitti_stereo_2015/training', resolution=[(512, 160)], baseline=0.54)"
+    TEST="${NTEST} @ StereoSintelDUSt3R(dset='clean', z_far=80, dataset_location='data/sintel_stereo/training', resolution=[(512, 288)]) + ${NTEST} @ StereoKittiDUSt3R(dataset_location='data/kitti_stereo_2015/training', resolution=[(512, 160)], baseline=0.54)"
     TRAIN_CRIT="ConfLoss(StereoRegr3D_ScaleShiftInv(L21, norm_mode='avg_dis'), alpha=0.2)"
     TEST_CRIT="StereoRegr3D_ScaleShiftInv(L21, norm_mode='avg_dis')"
 elif [ "$MODE" = "temporal" ]; then
