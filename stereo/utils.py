@@ -61,3 +61,15 @@ def batch_is_stereo(views):
     f = torch.as_tensor(f)
     assert f.all() or not f.any(), "batch mixte"
     return bool(f.all())
+
+
+def assert_stereo_only(dataset, name):
+    """Raises ValueError unless every leaf dataset of `dataset` is a stereo dataset (is_stereo = True).
+
+    Used by launch_stereo.py on every train / test dataset, before the first iteration: a stereo run
+    that also received a temporal dataset would mix metric and normalized supervision.
+    """
+    flags = {getattr(d, 'is_stereo', False) for d in iter_leaf_datasets(dataset)}
+    if flags != {True}:
+        raise ValueError(f'{name}: launch_stereo.py only accepts stereo datasets (Stereo*DUSt3R classes); '
+                         'use launch_temporal.py for temporal runs')

@@ -15,6 +15,7 @@
 import dust3r.training as training  # the MODULE, not its symbols
 
 from stereo import register
+from stereo.utils import assert_stereo_only
 from stereo.losses import StereoRegr3D_ScaleShiftInv, CrossConsistencyLoss
 # TODO: add here any other stereo class referenced from --train_criterion / --test_criterion
 # (e.g. StereoRegr3D, StereoRegr3D_ShiftInv, StereoRegr3D_ScaleInv) as needed.
@@ -42,6 +43,20 @@ def _safe_visualize_results(*args, **kwargs):
 
 
 training.visualize_results = _safe_visualize_results
+
+# Stereo runs only: dust3r/training.py builds every train / test loader with build_dataset(), resolved in its module
+# globals at call time. The wrapper checks each built dataset and stops the run before the first iteration if a
+# temporal dataset was given.
+_orig_build_dataset = training.build_dataset
+
+
+def _stereo_only_build_dataset(dataset, *args, **kwargs):
+    loader = _orig_build_dataset(dataset, *args, **kwargs)
+    assert_stereo_only(loader.dataset, dataset)
+    return loader
+
+
+training.build_dataset = _stereo_only_build_dataset
 
 if __name__ == '__main__':
     # From here on, identical to launch.py.
