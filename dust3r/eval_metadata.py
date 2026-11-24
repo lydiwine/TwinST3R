@@ -83,18 +83,6 @@ dataset_metadata = {
         'skip_condition': None,
         'process_func': lambda args, img_path: process_sintel(args, img_path),
     },
-    'dynamic_replica_v2': {
-        'img_path': 'data/dr_v2/valid',
-        'mask_path': None,
-        'dir_path_func': lambda img_path, seq: os.path.join(img_path, seq, 'images_90'),
-        'gt_traj_func': lambda img_path, anno_path, seq: os.path.join(img_path, seq, 'gt_traj.txt'),
-        'traj_format': 'replica',
-        'seq_list': None,
-        'full_seq': True,   # sequences are listed from img_path at evaluation time
-        'mask_path_seq_func': lambda mask_path, seq: None,
-        'skip_condition': lambda save_dir, seq: not seq.endswith('_source_left'),   # left camera only
-        'process_func': lambda args, img_path: process_dynamic_replica_v2(args, img_path),
-    },
 }
 
 # Define processing functions for each dataset
@@ -141,10 +129,4 @@ def process_sintel(args, img_path):
         for seq in tqdm(seq_list):
             filelist = sorted(glob.glob(f'{img_path}/{seq}/*.png'))
             save_dir = f'{args.output_dir}/{seq}'
-            yield filelist, save_dir
-
-def process_dynamic_replica_v2(args, img_path):
-        for seq_dir in tqdm(sorted(glob.glob(f'{img_path}/*_source_left'))):
-            filelist = sorted(glob.glob(f'{seq_dir}/images_90/*.png'))
-            save_dir = f'{args.output_dir}/{os.path.basename(seq_dir)}'
             yield filelist, save_dir
