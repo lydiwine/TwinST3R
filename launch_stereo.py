@@ -16,7 +16,7 @@ import dust3r.training as training  # the MODULE, not its symbols
 
 from stereo import register
 from stereo.utils import assert_stereo_only
-from stereo.losses import StereoRegr3D_ScaleShiftInv, CrossConsistencyLoss
+from stereo.losses import StereoRegr3D_ScaleShiftInv
 # TODO: add here any other stereo class referenced from --train_criterion / --test_criterion
 # (e.g. StereoRegr3D, StereoRegr3D_ShiftInv, StereoRegr3D_ScaleInv) as needed.
 
@@ -25,7 +25,6 @@ register()  # registers StereoSpringDUSt3R / StereoTartanAirDUSt3R / StereoDynam
 # Injection: set the attributes on the module OBJECT, not on a copy of its globals() --
 # training.__dict__ is the same dict as the one seen by eval() in the functions defined in that module.
 training.StereoRegr3D_ScaleShiftInv = StereoRegr3D_ScaleShiftInv
-training.CrossConsistencyLoss = CrossConsistencyLoss
 
 # The .glb visualisation written at batch 0 of every train / test epoch is a side output. Its gt branch fails when the
 # valid mask of that sample is empty (zero-size array in dust3r/viz.py uint8). dust3r/training.py binds the function with
