@@ -2,7 +2,7 @@
 Overfitting sanity check for the stereo loss.
 
 A randomly initialized model (all parameters trainable) is trained on 2 stereo pairs of one dataset with
-ConfLoss(StereoRegr3D_ScaleShiftInv(L21, norm_mode='avg_dis'), alpha=0.2), the training criterion of the stereo run.
+ConfLoss(StereoRegr3D(L21), alpha=0.2), the training criterion of the stereo run.
 The loss must go down.
 """
 import pytest
@@ -80,10 +80,10 @@ def test_overfit_stereo(name):
     require_cuda()
     from dust3r.losses import ConfLoss, L21
     from stereo import register
-    from stereo.losses import StereoRegr3D_ScaleShiftInv
+    from stereo.losses import StereoRegr3D
     register()
 
-    criterion = ConfLoss(StereoRegr3D_ScaleShiftInv(L21, norm_mode='avg_dis'), alpha=0.2)
+    criterion = ConfLoss(StereoRegr3D(L21), alpha=0.2)
     first, final = overfit(_build(name), criterion)
     print(f'[{name}] initial={first:.4f} final={final:.4f} reduction={100 * (1 - final / first):.1f}%')
     assert final < first, f'{name}: loss did not decrease ({first:.4f} -> {final:.4f})'

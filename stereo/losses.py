@@ -3,13 +3,12 @@
 # untouched dust3r behavior for temporal batches.
 # dust3r/losses.py and dust3r/utils/geometry.py are NEVER modified.
 # --------------------------------------------------------
-import torch
 from dust3r.inference import get_pred_pts3d
 from dust3r.utils.geometry import inv, geotrf
 from dust3r.inference import get_pred_pts3d
 from dust3r.utils.geometry import inv, geotrf
 from stereo.utils import batch_is_stereo
-from dust3r.losses import Regr3D, Regr3D_ShiftInv, Regr3D_ScaleInv, Regr3D_ScaleShiftInv
+from dust3r.losses import Regr3D
 
 
 
@@ -73,16 +72,9 @@ class StereoMetricMixin:
 
 
 class StereoRegr3D(StereoMetricMixin, Regr3D):
+    """Metric loss on stereo batches (see StereoMetricMixin); unchanged Regr3D on temporal batches."""
     pass
 
 
-class StereoRegr3D_ShiftInv(StereoMetricMixin, Regr3D_ShiftInv):
-    pass
-
-
-class StereoRegr3D_ScaleInv(StereoMetricMixin, Regr3D_ScaleInv):
-    pass
-
-
-class StereoRegr3D_ScaleShiftInv(StereoMetricMixin, Regr3D_ScaleShiftInv):
-    pass
+# Former name, kept for the commands and checkpoints that use it. Same loss on stereo batches.
+StereoRegr3D_ScaleShiftInv = StereoRegr3D

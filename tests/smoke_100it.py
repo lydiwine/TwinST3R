@@ -47,11 +47,11 @@ ROOT = Path(__file__).resolve().parents[1]
 RES_DEFAULT = "[(512, 288), (512, 384), (512, 336)]"
 
 TRAIN_CRIT = {
-    'stereo': "ConfLoss(StereoRegr3D_ScaleShiftInv(L21, norm_mode='avg_dis'), alpha=0.2)",
+    'stereo': "ConfLoss(StereoRegr3D(L21), alpha=0.2)",
     'temporal': "ConfLoss(Regr3D(L21, norm_mode='avg_dis'), alpha=0.2)",
 }
 TEST_CRIT = {
-    'stereo': "StereoRegr3D_ScaleShiftInv(L21, norm_mode='avg_dis')",
+    'stereo': "StereoRegr3D(L21)",
     'temporal': "Regr3D_ScaleShiftInv(L21, gt_scale=True)",
 }
 

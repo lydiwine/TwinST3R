@@ -16,14 +16,15 @@ import dust3r.training as training  # the MODULE, not its symbols
 
 from stereo import register
 from stereo.utils import assert_stereo_only
-from stereo.losses import StereoRegr3D_ScaleShiftInv
-# TODO: add here any other stereo class referenced from --train_criterion / --test_criterion
-# (e.g. StereoRegr3D, StereoRegr3D_ShiftInv, StereoRegr3D_ScaleInv) as needed.
+from stereo.losses import StereoRegr3D, StereoRegr3D_ScaleShiftInv
+# Stereo losses usable in --train_criterion / --test_criterion: StereoRegr3D (metric on stereo batches) and its
+# former name StereoRegr3D_ScaleShiftInv.
 
 register()  # registers StereoSpringDUSt3R / StereoTartanAirDUSt3R / StereoDynamicReplicaDUSt3R
 
 # Injection: set the attributes on the module OBJECT, not on a copy of its globals() --
 # training.__dict__ is the same dict as the one seen by eval() in the functions defined in that module.
+training.StereoRegr3D = StereoRegr3D
 training.StereoRegr3D_ScaleShiftInv = StereoRegr3D_ScaleShiftInv
 
 # The .glb visualisation written at batch 0 of every train / test epoch is a side output. Its gt branch fails when the
@@ -70,9 +71,9 @@ if __name__ == '__main__':
 
     if args.mode.startswith('eval'):
         raise NotImplementedError(
-            "launch_stereo.py only covers --mode=train for now; "
-            "the eval_pose / eval_depth block of launch.py was not copied "
-            "because it was not checked whether it must also go through the stereo classes."
+            "launch_stereo.py only covers --mode=train. Depth evaluation of a checkpoint: "
+            "evaluation/eval_depth.py. Pose evaluation is not available for stereo yet "
+            "(the global alignment is not adapted to stereo pairs)."
         )
 
     training.train(args)
