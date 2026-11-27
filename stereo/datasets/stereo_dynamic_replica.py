@@ -9,7 +9,6 @@ Quick test, from the repo root:
 """
 import sys
 sys.path.append('.')
-import os
 import os.path as osp
 import gzip
 import json

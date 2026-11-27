@@ -61,10 +61,6 @@ training.build_dataset = _stereo_only_build_dataset
 if __name__ == '__main__':
     # From here on, identical to launch.py.
     import croco.utils.misc as misc  # noqa
-    import torch
-    import torch.backends.cudnn as cudnn
-    import numpy as np
-    import os
 
     args = training.get_args_parser()
     args = args.parse_args()

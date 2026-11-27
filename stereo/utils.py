@@ -1,5 +1,4 @@
 import torch
-import torch
 
 
 def iter_leaf_datasets(ds):

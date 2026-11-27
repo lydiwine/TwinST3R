@@ -5,8 +5,6 @@
 # --------------------------------------------------------
 from dust3r.inference import get_pred_pts3d
 from dust3r.utils.geometry import inv, geotrf
-from dust3r.inference import get_pred_pts3d
-from dust3r.utils.geometry import inv, geotrf
 from stereo.utils import batch_is_stereo
 from dust3r.losses import Regr3D
 
