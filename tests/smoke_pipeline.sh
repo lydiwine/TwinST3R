@@ -36,14 +36,16 @@ mkdir -p "$BASE" "$RUN"
 
 AUG="aug_crop=16, resolution=[(512, 288), (512, 384), (512, 336)], transform=ColorJitter"
 if [ "$MODE" = "stereo" ]; then
-    LAUNCHER=launch_stereo.py
+    LAUNCHER=launch_twinst3r.py
+    TWINST3R_MODE=stereo
     SAUG="${AUG}, aug_focal=0.9"
     TRAIN="${N_TA} @ StereoTartanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/TartanAir', ${SAUG}) + ${N_SP} @ StereoSpringDUSt3R(dset='', z_far=80, dataset_location='data/spring', ${SAUG}) + ${N_DR} @ StereoDynamicReplicaDUSt3R(dataset_location='data/dr_v2', dset='valid', ${SAUG})"
     TEST="${NTEST} @ StereoSintelDUSt3R(dset='clean', z_far=80, dataset_location='data/sintel_stereo/training', resolution=[(512, 288)]) + ${NTEST} @ StereoKittiDUSt3R(dataset_location='data/kitti_stereo_2015/training', resolution=[(512, 160)], baseline=0.54)"
     TRAIN_CRIT="ConfLoss(StereoRegr3D(L21), alpha=0.2)"
     TEST_CRIT="StereoRegr3D(L21)"
 elif [ "$MODE" = "temporal" ]; then
-    LAUNCHER=launch_temporal.py
+    LAUNCHER=launch_twinst3r.py
+    TWINST3R_MODE=temporal
     TMP="S=2, ${AUG}, strides=[1,2,3,4,5,6,7,8,9], dist_type='linear_1_2', aug_focal=0.9"
     TRAIN="${N_TA} @ TarTanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/TartanAir', ${TMP}) + ${N_SP} @ SpringDUSt3R(dset='', z_far=80, dataset_location='data/spring', ${TMP}) + ${N_DR} @ DynamicReplicaTemporalValid(dataset_location='data/dr_v2', dset='valid', ${TMP})"
     TEST="${NTEST} @ SintelDUSt3R(dset='final', z_far=80, S=2, strides=[1,2,3,4,5,6,7,8,9], resolution=[(512, 224)], seed=777)"
@@ -63,7 +65,7 @@ if [ "$BUSY" -gt 0 ]; then echo "GPU 0 or 1 already in use by another process" >
 
 # same arguments as the real run, except: tiny dataset sizes, warmup_epochs, epochs, save_freq, keep_freq
 run_training() {
-    CUDA_VISIBLE_DEVICES=0,1 torchrun --nproc_per_node=2 --master_port="$PORT" "$LAUNCHER" --mode=train \
+    CUDA_VISIBLE_DEVICES=0,1 torchrun --nproc_per_node=2 --master_port="$PORT" "$LAUNCHER" --twinst3r_mode="$TWINST3R_MODE" --mode=train \
         --train_dataset="$TRAIN" --test_dataset="$TEST" \
         --train_criterion="$TRAIN_CRIT" --test_criterion="$TEST_CRIT" \
         --lr=0.00005 --min_lr=1e-06 --warmup_epochs="$WARMUP_EPOCHS" --epochs="$EPOCHS" \
@@ -71,7 +73,7 @@ run_training() {
         --output_dir="$RUN"
 }
 export -f run_training
-export PORT LAUNCHER TRAIN TEST TRAIN_CRIT TEST_CRIT WARMUP_EPOCHS EPOCHS BS ACCUM RUN
+export PORT LAUNCHER TWINST3R_MODE TRAIN TEST TRAIN_CRIT TEST_CRIT WARMUP_EPOCHS EPOCHS BS ACCUM RUN
 
 # GPU memory sampling every 10 s (nvidia-smi reports what the process holds, i.e. allocated + cached)
 nvidia-smi --query-gpu=timestamp,index,memory.used,memory.total --format=csv,noheader,nounits -i 0,1 -l 10 > "$BASE/gpu.csv" &

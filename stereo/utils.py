@@ -24,13 +24,14 @@ def batch_is_stereo(views):
     return bool(f.all())
 
 
-def assert_stereo_only(dataset, name):
-    """Raises ValueError unless every leaf dataset of `dataset` is a stereo dataset (is_stereo = True).
+def assert_dataset_mode(dataset, name, stereo):
+    """Raises ValueError unless every leaf dataset of `dataset` is stereo (stereo=True) or temporal (stereo=False).
 
-    Used by launch_stereo.py on every train / test dataset, before the first iteration: a stereo run
-    that also received a temporal dataset would mix metric and normalized supervision.
+    Used by launch_twinst3r.py on every train / test dataset, before the first iteration: a run mixing both modes
+    would mix metric and normalized supervision.
     """
-    flags = {getattr(d, 'is_stereo', False) for d in iter_leaf_datasets(dataset)}
-    if flags != {True}:
-        raise ValueError(f'{name}: launch_stereo.py only accepts stereo datasets (Stereo*DUSt3R classes); '
-                         'use launch_temporal.py for temporal runs')
+    flags = {bool(getattr(d, 'is_stereo', False)) for d in iter_leaf_datasets(dataset)}
+    if flags != {stereo}:
+        mode = 'stereo' if stereo else 'temporal'
+        raise ValueError(f'{name}: --twinst3r_mode {mode} accepts only {mode} datasets '
+                         '(the stereo datasets are the Stereo*DUSt3R classes)')

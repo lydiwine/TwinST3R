@@ -285,11 +285,8 @@ def main():
 
     import torch
     import torch.backends.cudnn as cudnn
-    import launch_stereo  # noqa: F401  registers the stereo datasets / losses (its __main__ block is not run)
-    # register the temporal Dynamic Replica loader so that eval() of the dataset strings finds it
-    import dust3r.datasets as dust3r_datasets
-    from temporal.temporal_dr import DynamicReplicaTemporalValid   # repo root is already in sys.path
-    dust3r_datasets.DynamicReplicaTemporalValid = DynamicReplicaTemporalValid  # visible to eval() of dataset strings
+    from launch_twinst3r import register_twinst3r
+    register_twinst3r()  # stereo datasets and losses, temporal Dynamic Replica loader
     import dust3r.training as training
     import croco.utils.misc as misc
     from croco.utils.misc import NativeScalerWithGradNormCount as NativeScaler
