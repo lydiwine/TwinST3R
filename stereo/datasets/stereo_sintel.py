@@ -17,7 +17,6 @@ There is no right camera file and no right depth map. They are derived here:
     - right pose   : left pose shifted by +B along the left camera x axis (same convention as Spring)
     - right depth  : left depth forward-warped with d = fx * B / Z (z-buffer, holes = -1)
 
-To be placed in stereo/datasets/stereo_sintel.py
 Quick test, from the repo root:
     python -m stereo.datasets.stereo_sintel
 """

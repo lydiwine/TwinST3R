@@ -1,7 +1,6 @@
 """
 Spring in stereo mode: one sample = one (left, right) pair at the same timestamp.
 
-To be placed in stereo/datasets/stereo_spring.py
 Quick test, from the repo root:
     python -m stereo.datasets.stereo_spring
 """

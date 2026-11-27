@@ -177,11 +177,11 @@ DEVIATIONS = """\
 5. **backward / unscale / step are written out explicitly** (same calls as `NativeScalerWithGradNormCount.__call__`)
    to attribute an OOM to forward / backward / optimizer.
 6. **C0 (temporal)**: Dynamic Replica is read by `temporal/temporal_dr.py` (subclass of `DynamicReplicaDUSt3R`), because the
-   stock loader reads `<loc>/frame_annotations_train.json`, absent here (`data/dr_v2` only has `valid/` with
-   `frame_annotations_valid.jgz`); clips use the left camera only.
-   Paths adapted to this machine: `data/TartanAir` (no `data/tartanair`), Spring `dset=''` (no `data/spring/train`).
+   stock loader reads `<loc>/frame_annotations_train.json` and this project uses the valid split
+   (`frame_annotations_valid.jgz`); clips use the left camera only.
+   Data paths as in the training commands: `data/TartanAir`, Spring `dset=''`.
    Temporal Spring keeps the factor-2 depth bug of `get_depth` (the fix lives in `stereo/` only).
-7. **Stereo Dynamic Replica has no `z_far`** (as in the previous real command; TartanAir / Spring have `z_far=80`).
+7. **Stereo Dynamic Replica has no `z_far`** (as in the reference stereo command; TartanAir / Spring have `z_far=80`).
 8. **Seeds** fixed (`seed + rank`, DataLoader workers seeded by PyTorch from the main seed); CUDA kernels are not
    forced to be deterministic.
 9. Model = repo default (`freeze='encoder'`), **no `--pretrained`** (random init), as decided.

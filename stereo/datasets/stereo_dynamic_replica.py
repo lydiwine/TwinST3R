@@ -3,7 +3,6 @@ Dynamic Replica in stereo mode: one sample = a (left, right) pair at the same fr
 A sequence (sequence_name, e.g. 'e0ff8f-3_obj') contains both cameras, distinguished by camera_name
 (or by the path '<seq>_source_left/...'), each with its own annotations.
 
-To be placed in stereo/datasets/stereo_dynamic_replica.py
 Quick test, from the repo root:
     python -m stereo.datasets.stereo_dynamic_replica
 """

@@ -12,7 +12,7 @@ def iter_leaf_datasets(ds):
 
 def dataset_mode(ds, name):
     flags = {getattr(d, 'is_stereo', False) for d in iter_leaf_datasets(ds)}
-    assert len(flags) == 1, f"{name}: mélange stéréo/temporel interdit ({flags})"
+    assert len(flags) == 1, f"{name}: stereo / temporal mix not allowed ({flags})"
     return flags.pop()
 
 def batch_is_stereo(views):
@@ -20,7 +20,7 @@ def batch_is_stereo(views):
     if f is None:
         return False
     f = torch.as_tensor(f)
-    assert f.all() or not f.any(), "batch mixte"
+    assert f.all() or not f.any(), "mixed stereo / temporal batch"
     return bool(f.all())
 
 

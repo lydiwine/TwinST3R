@@ -1,7 +1,6 @@
 """
 TartanAir in stereo mode: one sample = a (left, right) pair at the same timestamp.
 
-To be placed in stereo/datasets/stereo_tartanair.py
 Quick test, from the repo root:
     python -m stereo.datasets.stereo_tartanair
 """

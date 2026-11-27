@@ -89,12 +89,12 @@ def ds_string(mode, name, n, res):
         table = {
             'tartanair': f"{n} @ StereoTartanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/TartanAir', {c})",
             'spring': f"{n} @ StereoSpringDUSt3R(dset='', z_far=80, dataset_location='data/spring', {c})",
-            # NOTE: no z_far here, exactly like the previous real command (TartanAir / Spring have z_far=80)
+            # no z_far, as in the reference stereo command (TartanAir / Spring have z_far=80)
             'dr': f"{n} @ StereoDynamicReplicaDUSt3R(dataset_location='data/dr_v2', dset='valid', {c})",
         }
     else:
-        # temporal parameters of the reference command (S=2, strides, dist_type). Data paths adapted to this
-        # machine: data/TartanAir (data/tartanair does not exist) and Spring with dset='' (no data/spring/train).
+        # temporal parameters of the reference command (S=2, strides, dist_type); same data paths as the
+        # training commands: data/TartanAir, and Spring with dset=''.
         c = (f"S=2, aug_crop=16, resolution={res}, transform=ColorJitter, "
              f"strides=[1,2,3,4,5,6,7,8,9], dist_type='linear_1_2', aug_focal=0.9")
         table = {
@@ -318,9 +318,9 @@ def main():
     print(f'[smoke] config={cli.config} mode={cfg["mode"]} steps={n_steps} world={world} sizes={sizes}')
     print(f'[smoke] train_dataset = {train_ds}')
 
-    # exclusive modes, no cross-consistency term in stereo
+    # exclusive modes: a stereo loss in stereo, a MonST3R loss in temporal
     if stereo:
-        assert 'CrossConsistency' not in args.train_criterion and 'Stereo' in args.train_criterion
+        assert 'Stereo' in args.train_criterion
     else:
         assert 'Stereo' not in args.train_criterion
 

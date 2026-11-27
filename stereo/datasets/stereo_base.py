@@ -1,4 +1,3 @@
-# stereo/datasets/stereo_base.py
 import numpy as np
 from dust3r.datasets.base.base_stereo_view_dataset import BaseStereoViewDataset
 from stereo.sky_mask import compute_sky_mask
@@ -14,20 +13,11 @@ class StereoPairDataset(BaseStereoViewDataset):
     def _get_views(self, idx, resolution, rng):
         pair = self._load_pair(idx)
 
-        # --- synchronize the rng between the two views ---
-        # `_crop_resize_if_necessary` draws an `aug_crop` jitter via rng (line 182
-        # of base_stereo_view_dataset.py). If the rng advances between the two calls
-        # (L then R), the two views get different jitters -> K_L != K_R
-        # -> stereo rectification is broken (dv ~1px constant, fy shifted
-        # by up to 4%).
-        # We capture the state BEFORE the loop and restore it before each call:
-        # both views see the same jitter, K_L == K_R guaranteed.
-        # `aug_focal` ALSO has to be synchronized: it draws crop_scale from the GLOBAL
-        # np.random (np.random.beta, line 178 of base_stereo_view_dataset.py), not from
-        # `rng`, and that crop changes fx/fy/cx/cy. We therefore capture the global
-        # np.random state too and restore it before each view.
-        # The portrait/landscape transposition (line 172) is never reached for our
-        # landscape resolutions.
+        # Both views must get the same augmentation, otherwise K_L != K_R and the pair is no longer rectified.
+        # `_crop_resize_if_necessary` (dust3r/datasets/base/base_stereo_view_dataset.py) draws the `aug_crop`
+        # jitter from `rng` and the `aug_focal` crop scale from the global np.random: both states are captured
+        # here and restored before each view. (Its random portrait/landscape swap is never reached for the
+        # landscape resolutions used here.)
         rng_state = rng.bit_generator.state
         np_state = np.random.get_state()
 

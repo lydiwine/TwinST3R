@@ -1,8 +1,7 @@
-# --------------------------------------------------------
-# Stereo-specific losses: metric supervision for stereo batches,
-# untouched dust3r behavior for temporal batches.
-# dust3r/losses.py and dust3r/utils/geometry.py are NEVER modified.
-# --------------------------------------------------------
+"""
+Stereo loss: metric supervision on stereo batches, unchanged MonST3R behaviour on temporal batches.
+dust3r/ is not modified.
+"""
 from dust3r.inference import get_pred_pts3d
 from dust3r.utils.geometry import inv, geotrf
 from stereo.utils import batch_is_stereo
@@ -12,9 +11,8 @@ from dust3r.losses import Regr3D
 
 class StereoMetricMixin:
     """
-    Mixin to be combined (multiple inheritance, PLACED BEFORE the dust3r class)
-    with any class from the Regr3D family:
-        class StereoX(StereoMetricMixin, Regr3D_ScaleInv): pass
+    Mixin placed BEFORE a loss of the Regr3D family (multiple inheritance), e.g.:
+        class StereoRegr3D(StereoMetricMixin, Regr3D): pass
 
     is_stereo == False: 100% delegation to super().get_all_pts3d(**kw) ->
         bit-identical result to the wrapped dust3r class, whatever it is

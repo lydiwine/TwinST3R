@@ -20,7 +20,6 @@ Derived here (KITTI provides neither poses nor depth):
     - poses      : left = identity (no ego-motion, a single pair), right = left shifted by +B along x
                    (same convention as Spring and Sintel stereo)
 
-To be placed in stereo/datasets/stereo_kitti.py
 Quick test, from the repo root:
     python -m stereo.datasets.stereo_kitti
 """
