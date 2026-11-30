@@ -8,8 +8,8 @@ P2 (native pair): one NON-symmetrized pair (view1, view2), depth = pred1 z (view
 
 Data (same frames and same GT for every model):
     sintel: data/sintel/training/clean (23 seqs, last frame of each seq dropped -> 1041 frames),
-            GT data/sintel/training/depth (*.dpt). Stereo right view: data/sintel_stereo/training/clean_right.
-            (clean left images were checked byte-identical between data/sintel and data/sintel_stereo)
+            GT data/sintel/training/depth (*.dpt). Stereo right view: data/sintel/training/clean_right
+            (download_sintel_stereo.sh; its clean_left images are byte-identical to clean).
     kitti : KITTI Stereo 2015 training, frame _10 of the 200 ids, GT = fx * B / disp_occ_0 with B = 0.54.
             temporal view2 = image_2/<id>_11.png, stereo view2 = image_3/<id>_10.png
 
@@ -76,7 +76,7 @@ def get_args():
     p.add_argument('--ckpt', required=True)
     p.add_argument('--output_dir', required=True)
     p.add_argument('--sintel_root', default='data/sintel/training')
-    p.add_argument('--sintel_stereo_root', default='data/sintel_stereo/training')
+    p.add_argument('--sintel_stereo_root', default='data/sintel/training')
     p.add_argument('--kitti_root', default='data/kitti_stereo_2015/training')
     p.add_argument('--kitti_baseline', type=float, default=0.54)
     p.add_argument('--max_depth', type=float, default=80.0)

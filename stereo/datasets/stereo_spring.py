@@ -33,7 +33,7 @@ def _list_ids(directory, prefix, ext):
 class StereoSpringDUSt3R(StereoPairDataset):
     def __init__(self,
                  dataset_location='data/spring',
-                 dset='',
+                 dset='train',
                  frame_step=1,          # 1 = every frame; 2 = every other frame, etc.
                  seq_list=None,         # if given: keep only these sequences (e.g. for a val split)
                  remove_seq_list=None,  # sequences to exclude
@@ -124,7 +124,7 @@ class StereoSpringDUSt3R(StereoPairDataset):
 if __name__ == "__main__":
     dataset = StereoSpringDUSt3R(
         dataset_location='data/spring',
-        dset='',
+        dset='train',
         frame_step=2,
         quick=True,
         resolution=(512, 288),

@@ -39,7 +39,7 @@ def _build(name):
     from stereo.datasets.stereo_dynamic_replica import StereoDynamicReplicaDUSt3R
     from dust3r.datasets.spring_dataset import SpringDUSt3R
     if name == 'stereo_spring':
-        return StereoSpringDUSt3R(dataset_location=dataset_path('spring'), dset='', quick=True,
+        return StereoSpringDUSt3R(dataset_location=dataset_path('spring'), dset='train', quick=True,
                                   resolution=(512, 288), aug_crop=16, z_far=80)
     if name == 'stereo_tartanair':
         return StereoTartanAirDUSt3R(dataset_location=dataset_path('tartanair'), dset='Hard', quick=True,
@@ -48,7 +48,7 @@ def _build(name):
         return StereoDynamicReplicaDUSt3R(dataset_location=dataset_path('dynamic_replica'), dset='valid',
                                           quick=True, resolution=(512, 288), aug_crop=16, z_far=80)
     if name == 'temporal_spring':
-        return SpringDUSt3R(dataset_location=dataset_path('spring'), dset='', quick=True,
+        return SpringDUSt3R(dataset_location=dataset_path('spring'), dset='train', quick=True,
                             resolution=(512, 288), aug_crop=16, z_far=80)
     raise ValueError(name)
 

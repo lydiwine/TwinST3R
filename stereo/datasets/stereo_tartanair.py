@@ -37,7 +37,7 @@ def _list_ids(directory, suffix):
 
 class StereoTartanAirDUSt3R(StereoPairDataset):
     def __init__(self,
-                 dataset_location='data/TartanAir',
+                 dataset_location='data/tartanair',
                  dset='Hard',           # 'Easy' or 'Hard'
                  frame_step=1,          # 1 = every frame; 2 = every other frame, etc.
                  seq_list=None,         # 'env-P###' labels to keep (e.g. for a val split)
@@ -123,7 +123,7 @@ class StereoTartanAirDUSt3R(StereoPairDataset):
 
 if __name__ == "__main__":
     dataset = StereoTartanAirDUSt3R(
-        dataset_location='data/TartanAir',
+        dataset_location='data/tartanair',
         dset='Hard',
         frame_step=2,
         quick=True,

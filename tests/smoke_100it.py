@@ -69,7 +69,7 @@ CONFIGS = {
 
 # evaluation sets of C5 (one resolution each, as in the real test_dataset strings)
 EVAL_SETS = [
-    ('sintel_stereo', "200 @ StereoSintelDUSt3R(dset='clean', z_far=80, dataset_location='data/sintel_stereo/training', "
+    ('sintel_stereo', "200 @ StereoSintelDUSt3R(dset='clean', z_far=80, dataset_location='data/sintel/training', "
                       "resolution=[(512, 288)])"),
     ('kitti_stereo', "200 @ StereoKittiDUSt3R(baseline=0.54, dataset_location='data/kitti_stereo_2015/training', "
                      "resolution=[(512, 160)])"),
@@ -87,19 +87,19 @@ def ds_string(mode, name, n, res):
     if mode == 'stereo':
         c = f"aug_crop=16, resolution={res}, transform=ColorJitter, aug_focal=0.9"
         table = {
-            'tartanair': f"{n} @ StereoTartanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/TartanAir', {c})",
-            'spring': f"{n} @ StereoSpringDUSt3R(dset='', z_far=80, dataset_location='data/spring', {c})",
+            'tartanair': f"{n} @ StereoTartanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/tartanair', {c})",
+            'spring': f"{n} @ StereoSpringDUSt3R(dset='train', z_far=80, dataset_location='data/spring', {c})",
             # no z_far, as in the reference stereo command (TartanAir / Spring have z_far=80)
             'dr': f"{n} @ StereoDynamicReplicaDUSt3R(dataset_location='data/dr_v2', dset='valid', {c})",
         }
     else:
         # temporal parameters of the reference command (S=2, strides, dist_type); same data paths as the
-        # training commands: data/TartanAir, and Spring with dset=''.
+        # training commands: data/tartanair, and Spring with dset='train'.
         c = (f"S=2, aug_crop=16, resolution={res}, transform=ColorJitter, "
              f"strides=[1,2,3,4,5,6,7,8,9], dist_type='linear_1_2', aug_focal=0.9")
         table = {
-            'tartanair': f"{n} @ TarTanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/TartanAir', {c})",
-            'spring': f"{n} @ SpringDUSt3R(dset='', z_far=80, dataset_location='data/spring', {c})",
+            'tartanair': f"{n} @ TarTanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/tartanair', {c})",
+            'spring': f"{n} @ SpringDUSt3R(dset='train', z_far=80, dataset_location='data/spring', {c})",
             # indoor scenes: no z_far (and no sky mask); loader defined in temporal/temporal_dr.py
             'dr': f"{n} @ DynamicReplicaTemporalValid(dataset_location='data/dr_v2', dset='valid', {c})",
         }

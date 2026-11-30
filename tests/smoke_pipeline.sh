@@ -39,15 +39,15 @@ if [ "$MODE" = "stereo" ]; then
     LAUNCHER=launch_twinst3r.py
     TWINST3R_MODE=stereo
     SAUG="${AUG}, aug_focal=0.9"
-    TRAIN="${N_TA} @ StereoTartanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/TartanAir', ${SAUG}) + ${N_SP} @ StereoSpringDUSt3R(dset='', z_far=80, dataset_location='data/spring', ${SAUG}) + ${N_DR} @ StereoDynamicReplicaDUSt3R(dataset_location='data/dr_v2', dset='valid', ${SAUG})"
-    TEST="${NTEST} @ StereoSintelDUSt3R(dset='clean', z_far=80, dataset_location='data/sintel_stereo/training', resolution=[(512, 288)]) + ${NTEST} @ StereoKittiDUSt3R(dataset_location='data/kitti_stereo_2015/training', resolution=[(512, 160)], baseline=0.54)"
+    TRAIN="${N_TA} @ StereoTartanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/tartanair', ${SAUG}) + ${N_SP} @ StereoSpringDUSt3R(dset='train', z_far=80, dataset_location='data/spring', ${SAUG}) + ${N_DR} @ StereoDynamicReplicaDUSt3R(dataset_location='data/dr_v2', dset='valid', ${SAUG})"
+    TEST="${NTEST} @ StereoSintelDUSt3R(dset='clean', z_far=80, dataset_location='data/sintel/training', resolution=[(512, 288)]) + ${NTEST} @ StereoKittiDUSt3R(dataset_location='data/kitti_stereo_2015/training', resolution=[(512, 160)], baseline=0.54)"
     TRAIN_CRIT="ConfLoss(StereoRegr3D(L21), alpha=0.2)"
     TEST_CRIT="StereoRegr3D(L21)"
 elif [ "$MODE" = "temporal" ]; then
     LAUNCHER=launch_twinst3r.py
     TWINST3R_MODE=temporal
     TMP="S=2, ${AUG}, strides=[1,2,3,4,5,6,7,8,9], dist_type='linear_1_2', aug_focal=0.9"
-    TRAIN="${N_TA} @ TarTanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/TartanAir', ${TMP}) + ${N_SP} @ SpringDUSt3R(dset='', z_far=80, dataset_location='data/spring', ${TMP}) + ${N_DR} @ DynamicReplicaTemporalValid(dataset_location='data/dr_v2', dset='valid', ${TMP})"
+    TRAIN="${N_TA} @ TarTanAirDUSt3R(dset='Hard', z_far=80, dataset_location='data/tartanair', ${TMP}) + ${N_SP} @ SpringDUSt3R(dset='train', z_far=80, dataset_location='data/spring', ${TMP}) + ${N_DR} @ DynamicReplicaTemporalValid(dataset_location='data/dr_v2', dset='valid', ${TMP})"
     TEST="${NTEST} @ SintelDUSt3R(dset='final', z_far=80, S=2, strides=[1,2,3,4,5,6,7,8,9], resolution=[(512, 224)], seed=777)"
     TRAIN_CRIT="ConfLoss(Regr3D(L21, norm_mode='avg_dis'), alpha=0.2)"
     TEST_CRIT="Regr3D_ScaleShiftInv(L21, gt_scale=True)"

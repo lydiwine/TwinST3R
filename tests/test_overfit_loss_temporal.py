@@ -18,7 +18,7 @@ def test_overfit_temporal_spring():
     from dust3r.datasets.spring_dataset import SpringDUSt3R
     from dust3r.losses import ConfLoss, L21, Regr3D
 
-    ds = SpringDUSt3R(dataset_location=dataset_path('spring'), dset='', quick=True,
+    ds = SpringDUSt3R(dataset_location=dataset_path('spring'), dset='train', quick=True,
                       resolution=(512, 288), aug_crop=16, z_far=80)
     criterion = ConfLoss(Regr3D(L21, norm_mode='avg_dis'), alpha=0.2)
     first, final = overfit(ds, criterion)

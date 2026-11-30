@@ -20,9 +20,9 @@ DATA_ROOT = Path(os.environ.get('TWINST3R_DATA', ROOT / 'data'))
 # location of each dataset, relative to DATA_ROOT (same layout as the training commands)
 DATASET_DIRS = {
     'spring': 'spring',
-    'tartanair': 'TartanAir',
+    'tartanair': 'tartanair',
     'dynamic_replica': 'dr_v2',
-    'sintel_stereo': 'sintel_stereo/training',
+    'sintel_stereo': 'sintel/training',
     'kitti_stereo': 'kitti_stereo_2015/training',
 }
 
@@ -47,7 +47,7 @@ def build_stereo_training_dataset(name):
     from stereo.datasets.stereo_tartanair import StereoTartanAirDUSt3R
     from stereo.datasets.stereo_dynamic_replica import StereoDynamicReplicaDUSt3R
     if name == 'spring':
-        return StereoSpringDUSt3R(dataset_location=dataset_path('spring'), dset='', frame_step=2,
+        return StereoSpringDUSt3R(dataset_location=dataset_path('spring'), dset='train', frame_step=2,
                                   resolution=(512, 288), aug_crop=16, z_far=80)
     if name == 'tartanair':
         return StereoTartanAirDUSt3R(dataset_location=dataset_path('tartanair'), dset='Hard', frame_step=2,
