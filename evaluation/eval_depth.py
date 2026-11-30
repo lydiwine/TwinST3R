@@ -8,14 +8,18 @@ P2 (native pair): one NON-symmetrized pair (view1, view2), depth = pred1 z (view
 
 Data (same frames and same GT for every model):
     sintel: data/sintel/training/clean (23 seqs, last frame of each seq dropped -> 1041 frames),
-            GT data/sintel/training/depth (*.dpt). Stereo right view: data/sintel_stereo/training/clean_right.
-            (clean left images were checked byte-identical between data/sintel and data/sintel_stereo)
+            GT data/sintel/training/depth (*.dpt). Stereo right view: data/sintel/training/clean_right
+            (download_sintel_stereo.sh; its clean_left images are byte-identical to clean).
     kitti : KITTI Stereo 2015 training, frame _10 of the 200 ids, GT = fx * B / disp_occ_0 with B = 0.54.
             temporal view2 = image_2/<id>_11.png, stereo view2 = image_3/<id>_10.png
 
 Images: dust3r load_images(size=512, crop=False) -> full field of view, resized to multiples of 16.
-Metrics: dust3r.depth_eval.depth_evaluation (unchanged), max_depth=80, computed PER IMAGE with
-    A1 = median scaling (default branch), A2 = scale & shift (align_with_lad2=True, as in depth_metric.ipynb).
+Metrics, computed PER IMAGE on the pixels with 0 < GT depth < max_depth (80 m):
+    A0 = no alignment: metric depth, errors in metres (same formulas as dust3r.depth_eval.depth_evaluation).
+    A1 = median scaling (depth_evaluation default branch), A2 = scale & shift (align_with_lad2=True, as in
+    depth_metric.ipynb). A1 / A2 compare the shape of the depth map once the scale is corrected; only A0 shows
+    whether the scale itself is right.
+    scale_ratio = median(pred) / median(GT) on the same pixels (about 1 for a metric prediction).
     The prediction is resized to the GT size with cv2.INTER_CUBIC (as in depth_metric.ipynb).
 Aggregation: mean weighted by valid pixels (as in depth_metric.ipynb).
 
@@ -60,7 +64,7 @@ EXPECTED_MODEL = ("AsymmetricCroCo3DStereo(pos_embed='RoPE100', patch_embed_cls=
                   "dec_embed_dim=768, dec_depth=12, dec_num_heads=12, freeze='encoder')")
 SINTEL_SEQ14 = list(dataset_metadata['sintel']['seq_list'])   # subset used by MonST3R (eval_metadata.py)
 EXPECTED_COUNT = {'sintel': 1041, 'kitti': 200}
-ALIGNS = {'A1_median': {}, 'A2_lad2': {'align_with_lad2': True}}
+ALIGNS = {'A0_metric': None, 'A1_median': {}, 'A2_lad2': {'align_with_lad2': True}}   # None: no alignment
 METRIC_KEYS = ['Abs Rel', 'Sq Rel', 'RMSE', 'Log RMSE', 'δ < 1.25', 'δ < 1.25^2', 'δ < 1.25^3']
 
 
@@ -72,8 +76,8 @@ def get_args():
     p.add_argument('--ckpt', required=True)
     p.add_argument('--output_dir', required=True)
     p.add_argument('--sintel_root', default='data/sintel/training')
-    p.add_argument('--sintel_stereo_root', default='data/sintel_stereo/training')
-    p.add_argument('--kitti_root', default='/datasets/kitti_stereo_2015/training')   # external dataset
+    p.add_argument('--sintel_stereo_root', default='data/sintel/training')
+    p.add_argument('--kitti_root', default='data/kitti_stereo_2015/training')
     p.add_argument('--kitti_baseline', type=float, default=0.54)
     p.add_argument('--max_depth', type=float, default=80.0)
     p.add_argument('--limit', type=int, default=0, help='evaluate only the first N frames (smoke test)')
@@ -178,6 +182,30 @@ def predict_depth(model, device, item, args):
     return depth.float().cpu().numpy()
 
 
+# ----------------------------------------------------------------------------- metrics without alignment
+def metric_depth_evaluation(pred, gt, max_depth):
+    """Depth metrics of dust3r.depth_eval.depth_evaluation, same pixel mask, but WITHOUT any alignment."""
+    mask = (gt > 0) & (gt < max_depth)
+    p, g = pred[mask].astype(np.float64), gt[mask].astype(np.float64)
+    res = {'valid_pixels': int(mask.sum())}
+    if p.size == 0:
+        return {**{k: float('nan') for k in METRIC_KEYS}, **res}
+    res['Abs Rel'] = float(np.mean(np.abs(p - g) / g))
+    res['Sq Rel'] = float(np.mean((p - g) ** 2 / g))
+    res['RMSE'] = float(np.sqrt(np.mean((p - g) ** 2)))
+    p = np.maximum(p, 1e-5)   # avoid log(0), as in depth_evaluation
+    res['Log RMSE'] = float(np.sqrt(np.mean((np.log(p) - np.log(g)) ** 2)))
+    ratio = np.maximum(p / g, g / p)
+    for k, t in (('δ < 1.25', 1.25), ('δ < 1.25^2', 1.25 ** 2), ('δ < 1.25^3', 1.25 ** 3)):
+        res[k] = float(np.mean(ratio < t))
+    return res
+
+
+def scale_ratio(pred, gt, max_depth):
+    mask = (gt > 0) & (gt < max_depth)
+    return float(np.median(pred[mask]) / np.median(gt[mask])) if mask.any() else float('nan')
+
+
 # ----------------------------------------------------------------------------- aggregation
 def weighted_mean(rows, align, seqs=None):
     sel = [r for r in rows if r['align'] == align and (seqs is None or r['seq'] in seqs)
@@ -186,6 +214,7 @@ def weighted_mean(rows, align, seqs=None):
         return None
     w = np.array([r['valid_pixels'] for r in sel], dtype=np.float64)
     res = {k: float(np.average([r[k] for r in sel], weights=w)) for k in METRIC_KEYS}
+    res['scale_ratio_median'] = float(np.median([r['scale_ratio'] for r in sel]))
     res['n_frames'] = len(sel)
     res['valid_pixels'] = int(w.sum())
     return res
@@ -227,11 +256,15 @@ def main():
 
         gt = load_gt(item, args)
         pred_r = cv2.resize(pred, (gt.shape[1], gt.shape[0]), interpolation=cv2.INTER_CUBIC)
+        ratio = scale_ratio(pred_r, gt, args.max_depth)
         for align, kw in ALIGNS.items():
-            res, _, _, _ = depth_evaluation(pred_r.copy(), gt.copy(), max_depth=args.max_depth,
-                                            use_gpu=True, **kw)
+            if kw is None:
+                res = metric_depth_evaluation(pred_r, gt, args.max_depth)
+            else:
+                res, _, _, _ = depth_evaluation(pred_r.copy(), gt.copy(), max_depth=args.max_depth,
+                                                use_gpu=True, **kw)
             row = dict(seq=item['seq'], frame=item['frame'], align=align,
-                       pred_h=pred.shape[0], pred_w=pred.shape[1])
+                       pred_h=pred.shape[0], pred_w=pred.shape[1], scale_ratio=ratio)
             row.update({k: float(res[k]) for k in METRIC_KEYS})
             row['valid_pixels'] = int(res['valid_pixels'])
             if not all(math.isfinite(row[k]) for k in METRIC_KEYS):

@@ -1,11 +1,10 @@
-# stereo/sky_mask.py
 import numpy as np
 from scipy import ndimage
 
 
 # Per-dataset config.
 #   enabled=False -> compute_sky_mask always returns an empty mask (no sky).
-#   depth_thresh : depth beyond which a pixel is a sky candidate.
+#   depth_thresh : depth beyond which a pixel is a sky candidate, chosen per dataset from its depth percentiles.
 #   keep_only_top_connected : keep only the connected component touching the top.
 #   min_size : minimum size (pixels) to keep a component.
 SKY_CONFIG = {
@@ -13,7 +12,7 @@ SKY_CONFIG = {
     'tartanair':       dict(enabled=True,  depth_thresh=150.0, keep_only_top_connected=True,  min_size=500),
     'dynamic_replica': dict(enabled=False, depth_thresh=None,  keep_only_top_connected=False, min_size=500),  # indoor
     'sintel_stereo':   dict(enabled=True, depth_thresh=350.0, keep_only_top_connected=True, min_size=500),
-    'kitti_stereo':    dict(enabled=False, depth_thresh=None,  keep_only_top_connected=False, min_size=500),  #lidar
+    'kitti_stereo':    dict(enabled=False, depth_thresh=None,  keep_only_top_connected=False, min_size=500),  # LiDAR ground truth
 }
 
 

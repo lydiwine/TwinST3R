@@ -1,5 +1,5 @@
-# stereo/__init__.py
 def register():
+    """Adds the 5 Stereo*DUSt3R dataset classes to dust3r.datasets, where the dataset strings are evaluated."""
     import dust3r.datasets as D
     from stereo.datasets.stereo_spring import StereoSpringDUSt3R
     from stereo.datasets.stereo_tartanair import StereoTartanAirDUSt3R

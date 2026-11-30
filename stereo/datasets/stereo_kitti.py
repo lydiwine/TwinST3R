@@ -3,7 +3,7 @@ KITTI Stereo 2015 in stereo mode: one sample = one (left, right) pair, frame 10.
 
     class : StereoKittiDUSt3R
     label : 'kitti_stereo'
-    data  : /datasets/kitti_stereo_2015/training
+    data  : data/kitti_stereo_2015/training
 
 Files used:
     image_2/<id>_<img_frame>.png      left image
@@ -20,7 +20,6 @@ Derived here (KITTI provides neither poses nor depth):
     - poses      : left = identity (no ego-motion, a single pair), right = left shifted by +B along x
                    (same convention as Spring and Sintel stereo)
 
-To be placed in stereo/datasets/stereo_kitti.py
 Quick test, from the repo root:
     python -m stereo.datasets.stereo_kitti
 """
@@ -66,7 +65,7 @@ def read_kitti_calib(path):
 
 class StereoKittiDUSt3R(StereoPairDataset):
     def __init__(self,
-                 dataset_location='/datasets/kitti_stereo_2015/training',
+                 dataset_location='data/kitti_stereo_2015/training',
                  dset='',               # kept for CLI compatibility with the other loaders (unused)
                  disp_type='occ',       # 'occ' (all GT pixels) or 'noc' (non-occluded only)
                  img_frame='10',        # image suffix: <id>_<img_frame>.png (to check on disk)
@@ -196,7 +195,7 @@ def _check_geometry(ds, idx):
 
 if __name__ == "__main__":
     dataset = StereoKittiDUSt3R(
-        dataset_location='/datasets/kitti_stereo_2015/training',
+        dataset_location='data/kitti_stereo_2015/training',
         disp_type='occ',
         frame_step=10,
         resolution=(512, 288),

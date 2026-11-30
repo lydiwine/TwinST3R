@@ -13,8 +13,6 @@ import os
 if __name__ == '__main__':
     args = get_args_parser()
     args = args.parse_args()
-    #Modification : on fixe la focale
-    args.shared_focal = not args.not_shared_focal
     if args.mode.startswith('eval'):
         misc.init_distributed_mode(args)
         global_rank = misc.get_rank()

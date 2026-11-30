@@ -1,11 +1,11 @@
 """
 Temporal (classic MonST3R) loader for Dynamic Replica, reading data/dr_v2/valid.
-(temporal/temporal_dr.py; registered by launch_temporal.py and by tests/smoke_100it.py)
+Registered by launch_twinst3r.py (register_twinst3r) and used by tests/smoke_100it.py.
 
-Why this file exists: dust3r/datasets/dynamic_replica.py (DynamicReplicaDUSt3R) hard-codes
-`<dataset_location>/frame_annotations_train.json`, but this machine only has
-data/dr_v2/valid/frame_annotations_valid.jgz. dust3r/ must not be modified, so this subclass only replaces the
-annotation / clip-listing part of __init__. `_get_views` (intrinsics NDC->pixels, pose convention, depth reading,
+Why this file exists: dust3r/datasets/dynamic_replica.py (DynamicReplicaDUSt3R) reads
+`<dataset_location>/frame_annotations_train.json`; this project uses the valid split
+(data/dr_v2/valid/frame_annotations_valid.jgz). This subclass only replaces the annotation / clip-listing part of
+__init__, so dust3r/ needs no change. `_get_views` (intrinsics NDC->pixels, pose convention, depth reading,
 crop/resize/aug) and `_resample_clips` are inherited unchanged, so a temporal sample is built exactly as in the
 stock loader.
 

@@ -4,7 +4,7 @@ Sintel in stereo mode: one sample = one (left, right) pair at the same frame.
 Distinct from dust3r/datasets/sintel.py (SintelDUSt3R: temporal clips, label 'sintel'):
     class : StereoSintelDUSt3R
     label : 'sintel_stereo'
-    data  : data/sintel_stereo/training
+    data  : data/sintel/training
 
 Files used (MPI-Sintel stereo training set), with dset = 'clean' | 'final':
     {dset}_left/<seq>/frame_XXXX.png, {dset}_right/<seq>/frame_XXXX.png
@@ -17,7 +17,6 @@ There is no right camera file and no right depth map. They are derived here:
     - right pose   : left pose shifted by +B along the left camera x axis (same convention as Spring)
     - right depth  : left depth forward-warped with d = fx * B / Z (z-buffer, holes = -1)
 
-To be placed in stereo/datasets/stereo_sintel.py
 Quick test, from the repo root:
     python -m stereo.datasets.stereo_sintel
 """
@@ -72,7 +71,7 @@ def depth_left_to_right(depth_l, fx, baseline):
 
 class StereoSintelDUSt3R(StereoPairDataset):
     def __init__(self,
-                 dataset_location='data/sintel_stereo/training',
+                 dataset_location='data/sintel/training',
                  dset='clean',          # 'clean' or 'final'
                  frame_step=1,          # 1 = every frame; 2 = every other frame, etc.
                  seq_list=None,         # if given: keep only these sequences
@@ -212,7 +211,7 @@ def _check_geometry(ds, idx):
 
 if __name__ == "__main__":
     dataset = StereoSintelDUSt3R(
-        dataset_location='data/sintel_stereo/training',
+        dataset_location='data/sintel/training',
         dset='clean',
         frame_step=10,
         quick=False,

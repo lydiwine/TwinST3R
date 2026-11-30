@@ -191,7 +191,7 @@ class PointCloudOptimizer(BasePCOptimizer):
         if window_idx == 0 and self.prev_video_results is None:
             self.opt_im_depthmaps = ParameterStack(self.im_depthmaps[win_start:win_end], is_param=True, fill=self.max_area).requires_grad_(True)
             self.opt_im_poses = ParameterStack(self.im_poses[win_start:win_end], is_param=True).requires_grad_(True)
-            self.opt_im_focals = ParameterStack(self.im_focals[win_start:win_end], is_param=True).requires_grad_(not self.shared_focal)
+            self.opt_im_focals = ParameterStack(self.im_focals[win_start:win_end], is_param=True).requires_grad_(True)
         else:
             self.frozen_im_depthmaps = ParameterStack(self.im_depthmaps[win_start:opt_start], is_param=True, fill=self.max_area).requires_grad_(False)
             self.opt_im_depthmaps = ParameterStack(self.im_depthmaps[opt_start:win_end], is_param=True, fill=self.max_area).requires_grad_(True)
@@ -777,28 +777,21 @@ class PointCloudOptimizer(BasePCOptimizer):
         else:
             temporal_smoothing_loss = 0
 
-        if self.flow_loss_weight > 0 and epoch >= self.num_total_iter * self.flow_loss_start_epoch:
-            with torch.no_grad():  # ← AJOUTER
-                R_all, T_all = self.get_im_poses()[:,:3].split([3, 1], dim=-1)
-                R1, T1 = R_all[self._ei], T_all[self._ei]
-                R2, T2 = R_all[self._ej], T_all[self._ej]
-                K_all = self.get_intrinsics()
-                inv_K_all = torch.linalg.inv(K_all)
-                K_1, inv_K_1 = K_all[self._ei], inv_K_all[self._ei]
-                K_2, inv_K_2 = K_all[self._ej], inv_K_all[self._ej]
-                depth_all = torch.stack(self.get_depthmaps(raw=False)).unsqueeze(1)
-                depth1, depth2 = depth_all[self._ei], depth_all[self._ej]
-                disp_1, disp_2 = 1 / (depth1 + 1e-6), 1 / (depth2 + 1e-6)
-                ego_flow_1_2, _ = self.depth_wrapper(R1, T1, R2, T2, disp_1, K_2, inv_K_1)
-                ego_flow_2_1, _ = self.depth_wrapper(R2, T2, R1, T1, disp_2, K_1, inv_K_2)
-                dynamic_masks_all = torch.stack(self.dynamic_masks).to(self.device).unsqueeze(1)
-                dynamic_mask1, dynamic_mask2 = dynamic_masks_all[self._ei], dynamic_masks_all[self._ej]
-                ego_flow_1_2 = ego_flow_1_2.detach()  # ← sécurité
-                ego_flow_2_1 = ego_flow_2_1.detach()
-
-            # flow_loss reste dans le graphe → grad passe par flow_loss_fn
-            #flow_loss_i = self.flow_loss_fn(ego_flow_1_2[:, :2, ...], self.flow_ij, ~dynamic_mask1, per_pixel_thre=self.pxl_thre)
-            #flow_loss_j = self.flow_loss_fn(ego_flow_2_1[:, :2, ...], self.flow_ji, ~dynamic_mask2, per_pixel_thre=self.pxl_thre)
+        if self.flow_loss_weight > 0 and epoch >= self.num_total_iter * self.flow_loss_start_epoch: # enable flow loss after certain epoch
+            R_all, T_all = self.get_im_poses()[:,:3].split([3, 1], dim=-1)
+            R1, T1 = R_all[self._ei], T_all[self._ei]
+            R2, T2 = R_all[self._ej], T_all[self._ej]
+            K_all = self.get_intrinsics()
+            inv_K_all = torch.linalg.inv(K_all)
+            K_1, inv_K_1 = K_all[self._ei], inv_K_all[self._ei]
+            K_2, inv_K_2 = K_all[self._ej], inv_K_all[self._ej]
+            depth_all = torch.stack(self.get_depthmaps(raw=False)).unsqueeze(1)
+            depth1, depth2 = depth_all[self._ei], depth_all[self._ej]
+            disp_1, disp_2 = 1 / (depth1 + 1e-6), 1 / (depth2 + 1e-6)
+            ego_flow_1_2, _ = self.depth_wrapper(R1, T1, R2, T2, disp_1, K_2, inv_K_1)
+            ego_flow_2_1, _ = self.depth_wrapper(R2, T2, R1, T1, disp_2, K_1, inv_K_2)
+            dynamic_masks_all = torch.stack(self.dynamic_masks).to(self.device).unsqueeze(1)
+            dynamic_mask1, dynamic_mask2 = dynamic_masks_all[self._ei], dynamic_masks_all[self._ej]
 
             flow_loss_i = self.flow_loss_fn(ego_flow_1_2[:, :2, ...], self.flow_ij, ~dynamic_mask1, per_pixel_thre=self.pxl_thre)
             flow_loss_j = self.flow_loss_fn(ego_flow_2_1[:, :2, ...], self.flow_ji, ~dynamic_mask2, per_pixel_thre=self.pxl_thre)
@@ -843,31 +836,30 @@ class PointCloudOptimizer(BasePCOptimizer):
         else:
             temporal_smoothing_loss = 0
 
-        if self.flow_loss_weight > 0 and epoch >= self.num_total_iter * self.flow_loss_start_epoch:
-            with torch.no_grad():
-                R_all, T_all = self.get_win_im_poses()[:,:3].split([3, 1], dim=-1)
-                R1, T1 = R_all[self._win_ei], T_all[self._win_ei]
-                R2, T2 = R_all[self._win_ej], T_all[self._win_ej]
-                K_all = self.get_win_intrinsics()
-                inv_K_all = torch.linalg.inv(K_all)
-                K_1, inv_K_1 = K_all[self._win_ei], inv_K_all[self._win_ei]
-                K_2, inv_K_2 = K_all[self._win_ej], inv_K_all[self._win_ej]
-                depth_all = torch.stack(self.get_win_depthmaps(raw=False)).unsqueeze(1)
-                depth1, depth2 = depth_all[self._win_ei], depth_all[self._win_ej]
-                disp_1, disp_2 = 1 / (depth1 + 1e-6), 1 / (depth2 + 1e-6)
-                ego_flow_1_2, _ = self.depth_wrapper(R1, T1, R2, T2, disp_1, K_2, inv_K_1)
-                ego_flow_2_1, _ = self.depth_wrapper(R2, T2, R1, T1, disp_2, K_1, inv_K_2)
-                dynamic_masks_all = torch.stack(self.win_dynamic_masks).to(self.device).unsqueeze(1)
-                dynamic_mask1, dynamic_mask2 = dynamic_masks_all[self._win_ei], dynamic_masks_all[self._win_ej]
-                ego_flow_1_2 = ego_flow_1_2.detach()
-                ego_flow_2_1 = ego_flow_2_1.detach()
+        if self.flow_loss_weight > 0 and epoch >= self.num_total_iter * self.flow_loss_start_epoch: # enable flow loss after certain epoch
+            R_all, T_all = self.get_win_im_poses()[:,:3].split([3, 1], dim=-1)
+            R1, T1 = R_all[self._win_ei], T_all[self._win_ei]
+            R2, T2 = R_all[self._win_ej], T_all[self._win_ej]
+            K_all = self.get_win_intrinsics()
+            inv_K_all = torch.linalg.inv(K_all)
+            K_1, inv_K_1 = K_all[self._win_ei], inv_K_all[self._win_ei]
+            K_2, inv_K_2 = K_all[self._win_ej], inv_K_all[self._win_ej]
+            depth_all = torch.stack(self.get_win_depthmaps(raw=False)).unsqueeze(1)
+            depth1, depth2 = depth_all[self._win_ei], depth_all[self._win_ej]
+            disp_1, disp_2 = 1 / (depth1 + 1e-6), 1 / (depth2 + 1e-6)
+            ego_flow_1_2, _ = self.depth_wrapper(R1, T1, R2, T2, disp_1, K_2, inv_K_1)
+            ego_flow_2_1, _ = self.depth_wrapper(R2, T2, R1, T1, disp_2, K_1, inv_K_2)
+            dynamic_masks_all = torch.stack(self.win_dynamic_masks).to(self.device).unsqueeze(1)
+            dynamic_mask1, dynamic_mask2 = dynamic_masks_all[self._win_ei], dynamic_masks_all[self._win_ej]
+
             flow_loss_i = self.flow_loss_fn(ego_flow_1_2[:, :2, ...], self.win_flow_ij, ~dynamic_mask1, per_pixel_thre=self.pxl_thre)
             flow_loss_j = self.flow_loss_fn(ego_flow_2_1[:, :2, ...], self.win_flow_ji, ~dynamic_mask2, per_pixel_thre=self.pxl_thre)
             flow_loss = flow_loss_i + flow_loss_j
-            if flow_loss.item() > self.flow_loss_thre and self.flow_loss_thre > 0:
+
+            if flow_loss.item() > self.flow_loss_thre and self.flow_loss_thre > 0: 
                 flow_loss = 0
                 self.flow_loss_flag = True
-        else:
+        else:    
             flow_loss = 0
 
         if self.depth_regularize_weight > 0:

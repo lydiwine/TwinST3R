@@ -17,7 +17,6 @@ checkpoints*
 # Training / evaluation outputs 
 results
 runs
-tests
 davis_results*
 viser_result
 avg_error
@@ -41,6 +40,7 @@ tmp.json
 nohup.out
 *.out
 *.bak
+pytest_*.txt
 inventory_*.txt
 
 # Node environment built by the viser client 

@@ -9,8 +9,8 @@ poselib  # for pnp
 # for download tartanair
 boto3
 # for preprocess waymo
-#tensorflow
-#waymo-open-dataset-tf-2-12-0 --no-deps
+tensorflow
+waymo-open-dataset-tf-2-12-0 --no-deps
 # need to change bytearray() to bytes() in waymo_open_dataset package
 
 # for training
@@ -25,3 +25,5 @@ h5py
 gdown
 # for scannet
 pypng
+# for tests
+pytest
